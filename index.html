@@ -537,6 +537,12 @@ const SEG=v=>'<nav class="seg" aria-label="תצוגה"><a href="#month"'+(v==='m
 const isoToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function moneyInput(id,val,cur){return '<input type="text" id="'+id+'" inputmode="decimal" autocomplete="off" spellcheck="false" enterkeyhint="done" value="'+esc(val)+'" style="direction:ltr;text-align:left;font-size:18px"><div class="calc1" id="'+id+'_c" aria-live="polite"></div>'}
 function bindMoney(id,sym){const inp=$('#'+id),out=$('#'+id+'_c');const f=()=>{const t=calcNorm(inp.value);if(!/[+\-*/(]/.test(t.replace(/^[=-]/,''))){out.textContent='';return}const v=calcEval(t);out.innerHTML=v==null?'':'= '+(sym||'₪')+'<span class="num">'+nf.format(Math.round(v))+'</span>'};inp.oninput=f;f()}
+/* keyboard ✓/Enter: go to the next field, and from the last one to the save button (never saves by itself) */
+function enterNext(inputs,btn){
+  inputs.forEach((inp,i)=>{inp.setAttribute('enterkeyhint',i<inputs.length-1?'next':'done');
+    inp.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.keyCode!==13)return;e.preventDefault();
+      const nx=inputs[i+1];if(nx){nx.focus();nx.scrollIntoView({block:'center',behavior:'smooth'})}else{inp.blur();btn.focus();btn.scrollIntoView({block:'center',behavior:'smooth'})}})});
+}
 function readMoney(id){const t=calcNorm($('#'+id).value);if(t==='')return null;return calcEval(t)}
 
 /* ---------- budget and savings data ---------- */
@@ -581,7 +587,8 @@ function vBudget(){
   const isInc=r=>r.type==='הכנסה';
   const groups=D.bgroups.slice().sort((x,y)=>(x==='הכנסות')-(y==='הכנסות'));
   for(const g of groups){
-    const rows=Object.values(D.brow).filter(r=>r.group===g);
+    const rows=Object.values(D.brow).filter(r=>r.group===g&&r.amt);
+    if(!rows.length)continue;
     const k=rows.length&&isInc(rows[0])?'inc':'exp';
     const gt=rows.reduce((s,r)=>s+r.amt,0),g3=rows.reduce((s,r)=>s+avgCat(tr(r.name),m3,k),0);
     h+='<section class="card"><div class="ghd"><b>'+esc(g)+'</b><span>'+ils(gt)+' · בפועל '+ils(g3)+'</span></div>';
@@ -591,23 +598,37 @@ function vBudget(){
     }
     h+='</section>';
   }
+  const zero=Object.values(D.brow).filter(r=>!r.amt);
+  if(zero.length)h+='<button class="btn" id="addb" type="button" style="width:100%;margin:4px 0 12px;min-height:50px;background:var(--card);box-shadow:var(--sh);border:0;color:var(--incink);font-weight:500">+ הוספת סעיף תקציב</button>';
   const nob=Object.keys(D.meta).filter(n=>{const m=D.meta[n];return m.on&&m.type==='הוצאה'&&!D.brow[n]}).map(n=>({n,v3:avgCat(n,m3,'exp'),v12:avgCat(n,m12,'exp')})).filter(x=>x.v3||x.v12).sort((x,y)=>y.v3-x.v3);
   if(nob.length){h+='<section class="card"><div class="ghd"><b>הוצאות בלי שורה ב-Budgets</b><span>'+ils(nob.reduce((s,x)=>s+x.v3,0))+' בממוצע</span></div>';
     for(const x of nob)h+='<div class="brow"><span class="nm">'+esc(x.n)+'</span><span class="bv note">אין תקציב</span><span class="av">ממוצע 3 ח׳: '+ils(x.v3)+' · 12 ח׳: '+ils(x.v12)+'</span></div>';
     h+='<p class="note">כדי לתקצב אותן צריך להוסיף שורה בטאב Budgets (וגם ב-Smart_Budget אם רוצים שיופיעו שם).</p></section>'}
   $('#app').innerHTML=h;
   for(const el of document.querySelectorAll('[data-b]')){const f=()=>editBudget(el.dataset.b);el.onclick=f;el.onkeydown=e=>{if(e.key==='Enter')f()}}
+  const ab=$('#addb');if(ab)ab.onclick=()=>pickZero(m3);
+}
+/* budget lines whose amount is 0: pick one, then set an amount */
+function pickZero(m3){
+  const zero=Object.values(D.brow).filter(r=>!r.amt);
+  const groups=[...new Set(zero.map(r=>r.group))];
+  let h='<div class="row"><h2 class="sp">הוספת סעיף תקציב</h2><button class="btn" data-close>סגירה</button></div><p class="note" style="margin:0">סעיפים שהתקציב שלהם כרגע 0. בחרי סעיף כדי לקבוע סכום.</p>';
+  for(const g of groups){h+='<div class="ghd"><b>'+esc(g)+'</b><span></span></div>';
+    for(const r of zero.filter(x=>x.group===g)){const v3=avgCat(tr(r.name),m3,r.type==='הכנסה'?'inc':'exp');
+      h+='<div class="brow click" data-z="'+esc(tr(r.name))+'" tabindex="0" role="button"><span class="nm">'+esc(r.name)+'</span><span class="bv chev">+</span><span class="av">ממוצע 3 ח׳: '+ils(v3)+'</span></div>'}}
+  openDlg(h);
+  for(const el of document.querySelectorAll('[data-z]')){const f=()=>editBudget(el.dataset.z);el.onclick=f;el.onkeydown=e=>{if(e.key==='Enter')f()}}
 }
 function editBudget(n){
   const r=D.brow[n];if(!r)return;
   const m3=pastMonths(3),m12=pastMonths(12),k=r.type==='הכנסה'?'inc':'exp',v3=Math.round(avgCat(n,m3,k)),v12=Math.round(avgCat(n,m12,k));
   let h='<div class="row"><h2 class="sp">'+esc(r.name)+'</h2><button class="btn" data-close>ביטול</button></div>';
   h+='<p class="note" style="margin:0">'+esc(r.group)+' · תקציב נוכחי '+ils(r.amt)+'</p>';
-  h+='<div class="f"><label for="bv">תקציב חודשי חדש</label>'+moneyInput('bv',String(r.amt))+'</div>';
+  h+='<div class="f"><label for="bv">תקציב חודשי חדש</label>'+moneyInput('bv',r.amt?String(r.amt):'')+'</div>';
   h+='<div class="quick"><button class="btn" type="button" data-q="'+v3+'">ממוצע 3 ח׳: '+ils(v3)+'</button><button class="btn" type="button" data-q="'+v12+'">ממוצע 12 ח׳: '+ils(v12)+'</button></div>';
   h+='<p class="note">נכתב ל-Budgets!B'+r.row+'. משפיע גם על Smart_Budget ועל התזרים, שמושכים מ-Budgets.</p>';
   h+='<div class="row"><button class="btn pri" id="bs">שמירה בגיליון</button><span id="bst" class="note" role="status"></span></div>';
-  openDlg(h);bindMoney('bv');{const f=$('#bv').oninput;$('#bv').oninput=()=>{f();const b=$('#bs');b.dataset.ok='';b.textContent='שמירה בגיליון'}}
+  openDlg(h);bindMoney('bv');enterNext([$('#bv')],$('#bs'));{const f=$('#bv').oninput;$('#bv').oninput=()=>{f();const b=$('#bs');b.dataset.ok='';b.textContent='שמירה בגיליון'}}
   for(const q of document.querySelectorAll('[data-q]'))q.onclick=()=>{$('#bv').value=q.dataset.q;$('#bv').oninput()};
   $('#bs').onclick=async()=>{
     const v=readMoney('bv');
@@ -635,25 +656,30 @@ function bigChange(oldV,newV,btn,st){
 /* ---------- savings ---------- */
 function vSav(){
   const L=D.sav||[],inc=L.filter(x=>x.inc),exc=L.filter(x=>!x.inc);
-  const tot=inc.reduce((s,x)=>s+x.ils,0);
+  const tot=inc.reduce((s,x)=>s+x.ils,0),liq=inc.filter(x=>x.liq).reduce((s,x)=>s+x.ils,0);
   $('#ttl').innerHTML='חסכונות: '+ils(tot);
-  const rs=Object.keys(D.rate).map(c=>(c==='EUR'?'יורו':c==='USD'?'דולר':c)+' ₪'+(D.rate[c]?D.rate[c].toFixed(3):'?')).join(' · ');
-  $('#sub').textContent=rs?'שער חי מגוגל: '+rs:'';
+  $('#sub').innerHTML='נזיל '+ils(liq)+' · לא נזיל '+ils(tot-liq);
   if(!L.length){$('#app').innerHTML='<div class="msg">אין נתונים בטאב Savings_Accounts.</div>';return}
   const day=864e5,now=Date.now();
   const row=x=>{const age=x.upd?Math.floor((now-x.upd.getTime())/day):null,old=age==null||age>90;
-    return '<div class="brow click" data-s="'+x.row+'" tabindex="0" role="button"><span class="nm">'+esc(x.name)+(x.liq?'':' <span class="chip">לא נזיל</span>')+'</span><span class="bv">'+ils(x.ils)+'</span><span class="av">'+esc(x.prov)+(x.cur!=='ILS'?' · '+fmtCur(x.bal,x.cur):'')+' · '+(x.upd?'עודכן '+x.upd.toLocaleDateString('he-IL'):'אין תאריך')+(old?' <span class="stale">'+(age==null?'בלי תאריך':'לפני '+Math.round(age/30)+' חודשים')+'</span>':'')+'</span></div>'};
-  const types=[...new Set(inc.map(x=>x.type))];
-  const liq=inc.filter(x=>x.liq).reduce((s,x)=>s+x.ils,0),emg=inc.filter(x=>x.type==='קרן חירום').reduce((s,x)=>s+x.ils,0);
-  const m12=pastMonths(12),avgExp=m12.length?m12.reduce((s,m)=>s+agg(m).exp,0)/m12.length:0;
-  let h='<section class="card"><div class="brow"><span class="nm">נזיל עכשיו</span><span class="bv">'+ils(liq)+'</span><span class="av">'+Math.round(liq/(tot||1)*100)+'% מהסה״כ. לא נזיל: '+ils(tot-liq)+'</span></div>';
-  if(emg)h+='<div class="brow"><span class="nm">קרן חירום</span><span class="bv">'+ils(emg)+'</span><span class="av">'+(avgExp?'מספיק ל-<b class="num">'+(emg/avgExp).toFixed(1)+'</b> חודשי מחייה, לפי ממוצע הוצאות '+m12.length+' חודשים ('+ils(avgExp)+' לחודש)':'אין מספיק חודשים לחישוב')+'</span></div>';
-  h+='</section>';
-  const order=['קרן חירום','השתלמות','השקעות'];types.sort((a,b)=>(order.indexOf(a)+1||9)-(order.indexOf(b)+1||9));
-  for(const t of types){const g=inc.filter(x=>x.type===t);
-    h+='<section class="card"><div class="ghd"><b>'+esc(t)+'</b><span>'+ils(g.reduce((s,x)=>s+x.ils,0))+' · '+Math.round(g.reduce((s,x)=>s+x.ils,0)/(tot||1)*100)+'% מהסה״כ</span></div>'+g.sort((a,b)=>b.ils-a.ils).map(row).join('')+'</section>'}
-  if(exc.length)h+='<section class="card"><div class="ghd"><b>לעיון, לא בסה״כ</b><span>'+ils(exc.reduce((s,x)=>s+x.ils,0))+'</span></div>'+exc.map(row).join('')+'</section>';
-  h+='<p class="note" style="margin:8px 4px">לחיצה על חשבון לעדכון יתרה. כל עדכון נשמר גם בטאב Savings_History. סימון אדום: לא עודכן יותר מ-3 חודשים.</p>';
+    return '<div class="brow click" data-s="'+x.row+'" tabindex="0" role="button"><span class="nm">'+esc(x.name)+'</span><span class="bv">'+ils(x.ils)+'</span><span class="av">'+(x.upd?'<span class="'+(old?'neg':'')+'">עודכן '+x.upd.toLocaleDateString('he-IL')+(old?' (לפני '+Math.round(age/30)+' חודשים)':'')+'</span>':'<span class="neg">אין תאריך עדכון</span>')+(x.inc&&!x.liq?' · לא נזיל':'')+'</span></div>'};
+  // emergency fund against the monthly household budget (Budgets, group משק בית, type הוצאה)
+  const emg=inc.filter(x=>x.type==='קרן חירום'),emgT=emg.reduce((s,x)=>s+x.ils,0);
+  const hh=Object.values(D.brow).filter(r=>r.group==='משק בית'&&r.type==='הוצאה').reduce((s,r)=>s+r.amt,0);
+  let h='';
+  if(emg.length){
+    h+='<section class="card"><div class="ghd"><b>קרן חירום</b><span>'+ils(emgT)+'</span></div>';
+    h+='<p style="margin:10px 0 2px;font-size:17px">'+(hh?'מספיק ל-<b class="num" style="font-weight:600">'+(emgT/hh).toFixed(1)+'</b> חודשי מחייה':'אין תקציב משק בית לחישוב')+'</p>';
+    if(hh)h+='<p class="note" style="margin:0 0 6px">לפי תקציב משק בית: '+ils(hh)+' לחודש</p>';
+    h+=emg.map(row).join('')+'</section>';
+  }
+  const order=['השתלמות','השקעות'];
+  const types=[...new Set(inc.filter(x=>x.type!=='קרן חירום').map(x=>x.type))].sort((a,b)=>(order.indexOf(a)+1||9)-(order.indexOf(b)+1||9));
+  for(const t of types){const g=inc.filter(x=>x.type===t).sort((a,b)=>b.ils-a.ils);
+    h+='<section class="card"><div class="ghd"><b>'+esc(t)+'</b><span>'+ils(g.reduce((s,x)=>s+x.ils,0))+'</span></div>'+g.map(row).join('')+'</section>'}
+  if(exc.length)h+='<section class="card" style="opacity:.75"><div class="ghd"><b>לעיון, לא בסה״כ</b><span>'+ils(exc.reduce((s,x)=>s+x.ils,0))+'</span></div>'+exc.map(row).join('')+'</section>';
+  const rs=Object.keys(D.rate).map(c=>(c==='EUR'?'יורו':c==='USD'?'דולר':c)+' ₪'+(D.rate[c]?D.rate[c].toFixed(3):'?')).join(' · ');
+  h+='<p class="note" style="margin:8px 4px">לחיצה על חשבון: פרטים ועדכון יתרה.'+(rs?' שער חי מגוגל: '+rs+'.':'')+'</p>';
   $('#app').innerHTML=h;
   for(const el of document.querySelectorAll('[data-s]')){const f=()=>editSav(+el.dataset.s);el.onclick=f;el.onkeydown=e=>{if(e.key==='Enter')f()}}
 }
@@ -661,13 +687,13 @@ function editSav(rowNo){
   const x=(D.sav||[]).find(s=>s.row===rowNo);if(!x)return;
   const sym=CURSYM[x.cur]||x.cur;
   let h='<div class="row"><h2 class="sp">'+esc(x.name)+'</h2><button class="btn" data-close>ביטול</button></div>';
-  h+='<p class="note" style="margin:0">'+esc(x.prov)+' · יתרה נוכחית '+fmtCur(x.bal,x.cur)+(x.cur!=='ILS'?' ('+ils(x.ils)+')':'')+(x.upd?' · '+x.upd.toLocaleDateString('he-IL'):'')+'</p>';
+  h+='<p class="note" style="margin:0">'+esc(x.prov)+' · '+esc(x.type)+(x.liq?' · נזיל':' · לא נזיל')+'</p><p class="note" style="margin:2px 0 0">יתרה נוכחית '+fmtCur(x.bal,x.cur)+(x.cur!=='ILS'?' ('+ils(x.ils)+')':'')+(x.upd?' · עודכן '+x.upd.toLocaleDateString('he-IL'):'')+'</p>';
   if(x.note)h+='<p class="note" style="margin:4px 0 0">'+esc(x.note)+'</p>';
   h+='<div class="f"><label for="sv">יתרה חדשה ('+esc(x.cur==='ILS'?'שקלים':x.cur==='EUR'?'יורו':x.cur==='USD'?'דולר':x.cur)+')</label>'+moneyInput('sv','')+'</div>';
   h+='<div class="f"><label for="sd">נכון לתאריך</label><input type="date" id="sd" value="'+isoToday()+'" max="'+isoToday()+'"></div>';
   h+='<p class="note">נכתב ל-Savings_Accounts שורה '+x.row+' (יתרה ותאריך), ושורה חדשה נוספת ל-Savings_History.</p>';
   h+='<div class="row"><button class="btn pri" id="ss">שמירה בגיליון</button><span id="sst" class="note" role="status"></span></div>';
-  openDlg(h);bindMoney('sv',sym);$('#sv').focus();{const f=$('#sv').oninput;$('#sv').oninput=()=>{f();const b=$('#ss');b.dataset.ok='';b.textContent='שמירה בגיליון'}}
+  openDlg(h);bindMoney('sv',sym);enterNext([$('#sv')],$('#ss'));$('#sv').focus();{const f=$('#sv').oninput;$('#sv').oninput=()=>{f();const b=$('#ss');b.dataset.ok='';b.textContent='שמירה בגיליון'}}
   $('#ss').onclick=async()=>{
     const v=readMoney('sv'),d=$('#sd').value;
     if(v==null||v<0){$('#sst').textContent='צריך יתרה: מספר או חישוב.';return}
@@ -738,6 +764,7 @@ function vCash(){
     inp.onblur=()=>{document.body.classList.remove('editing');show(k,false)};
     inp.oninput=()=>{S.cfv[k]=inp.value;S.cfDirty=true;$('#cft').textContent='יש שינויים שלא נשמרו';show(k,true)}}
   for(const b of document.querySelectorAll('[data-fx]'))b.onmousedown=e=>e.preventDefault(),b.onclick=()=>{const k=b.dataset.fx,inp=$('#cf_'+k),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);inp.setAttribute('inputmode',on?'text':'decimal');inp.blur();inp.focus()};
+  enterNext([...document.querySelectorAll('#cff .fld input')],$('#cfs'));
   $('#cff').onsubmit=async e=>{
     e.preventDefault();
     const todo=[];
