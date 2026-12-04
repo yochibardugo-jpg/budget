@@ -132,6 +132,12 @@ table.mt{width:100%;border-collapse:collapse;font-size:15px}
 .cf-sum .it{padding:2px 6px}
 .cf-sum{padding:10px 14px}
 body.editing .cf-sum{position:static}
+.cf-sum .cf-res{gap:8px}
+.cf-sum .it{border-radius:12px;padding:6px 10px}
+.cf-sum .it.good{background:light-dark(#E7F2EC,#1C3127)}.cf-sum .it.good .v,.cf-sum .it.good .w{color:light-dark(#3D7559,#93D3B0)}
+.cf-sum .it.bad{background:light-dark(#F8E7EC,#3A2730)}.cf-sum .it.bad .v,.cf-sum .it.bad .w{color:var(--badink)}
+.cf-sum .w{font-size:15px;font-weight:500}
+.fld input.neg{color:var(--badink)}
 .cf-sum .v{font-size:clamp(22px,6.4vw,30px)}
 .fx{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:15px;color:var(--mute);padding:0}
 .fx[aria-pressed=true]{background:var(--soft);color:var(--incink);border-color:var(--inc)}
@@ -715,17 +721,17 @@ function vCash(){
   h+='<div class="row" style="margin:4px 0 12px"><button class="btn pri" id="cfs" type="submit">שמירה וחישוב</button><span id="cft" class="note" role="status">'+(S.cfDirty?'יש שינויים שלא נשמרו':esc(S.cfMsg||''))+'</span></div></form>';
   S.cfMsg='';
   h+='<section class="card cf-sum" id="cfsum"><div class="l" style="text-align:center;font-weight:500;font-size:15px">יתרה/חריגה</div><div class="cf-res">';
-  h+='<div class="it" id="r1"><div class="l">עד חיוב אשראי</div><div class="v'+(c.b17<0?' neg':' pos')+'">'+ils(c.b17)+'</div></div>';
-  h+='<div class="it" id="r2"><div class="l">עד סוף החודש</div><div class="v'+(c.c17<0?' neg':' pos')+'">'+ils(c.c17)+'</div></div>';
+  const res=(id,l,v)=>'<div class="it '+(v<0?'bad':'good')+'" id="'+id+'"><div class="l">'+l+'</div><div class="v">'+sgn(v)+'</div><div class="w">'+(v<0?'חריגה':'יתרה')+'</div></div>';
+  h+=res('r1','עד חיוב אשראי',c.b17)+res('r2','עד סוף החודש',c.c17);
   h+='</div>'+(need?'<p class="neg" style="margin:6px 8px 0;font-weight:500">צריך להעביר לעו״ש לפחות '+ils(need)+'</p>':'')+'</section>';
   $('#app').innerHTML=h;
   const show=(k,focused)=>{const inp=$('#cf_'+k),out=$('#cv_'+k),rv=S.cfv[k],t=calcNorm(rv),f=isCalc(t);
     $('#cn_'+k).innerHTML=f&&!focused?'<br>נוסחה · לחיצה לעריכה':'';
     if(focused){inp.value=rv;const v=f?calcEval(t):null;out.innerHTML=f?(v!=null?'= '+ils(v):(/^=.*[a-z]/i.test(t)?'הסכום יחושב בגיליון אחרי שמירה':'')):'';return}
     out.textContent='';
-    if(!f){inp.value=rv;return}
-    let v=calcEval(t);if(v==null&&rv===raw(k))v=c[k];
+    let v=calcEval(t);if(v==null&&f&&rv===raw(k))v=c[k];
     inp.value=v==null?rv:nf.format(Math.round(v*100)/100);
+    inp.classList.toggle('neg',v!=null&&v<0);
   };
   for(const [k] of CF){const inp=$('#cf_'+k);show(k,false);
     inp.onfocus=()=>{document.body.classList.add('editing');show(k,true)};
