@@ -544,7 +544,8 @@ function vMonth(){
   const now=new Date(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),mark=cur?now.getDate()/dim:null;
   $('#ttl').textContent='';$('#sub').textContent='';
   let h=SEG('month')+'<div class="mbar"><button class="ib" id="pm" aria-label="חודש קודם"'+(i<=0?' disabled':'')+'>'+IC.prev+'</button><select id="msel" aria-label="בחירת חודש">'+D.mks.slice().reverse().map(m=>'<option value="'+m+'"'+(m===mk?' selected':'')+'>'+mkName(m)+'</option>').join('')+'</select><button class="ib" id="nm" aria-label="חודש הבא"'+(i>=D.mks.length-1?' disabled':'')+'>'+IC.next+'</button><a class="ib" href="#tx" aria-label="חיפוש תנועות">'+IC.search+'</a></div>';
-  const st=staleCount(),ao=P.acc.filter(x=>x.bal<0).length;
+  /* the accumulating-overspend chip shows only in the current month (it leads to today's budget screen) */
+  const st=staleCount(),ao=cur?P.acc.filter(x=>x.bal<0).length:0;
   let ch='';
   if(st)ch+='<a class="chip2" href="#savings"><span class="num">'+st+'</span> חשבונות לעדכון</a>';
   if(ao)ch+='<a class="chip2" href="#budget"><span class="num">'+ao+'</span> מצטברים בחריגה</a>';
