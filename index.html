@@ -6,90 +6,103 @@
 <title>תקציב יוכי</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<meta name="theme-color" content="#F7F7FB" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#15151C" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F5F5F4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600&display=swap">
 <style>
 /* VOICE: a calm money tool, numbers first, quiet surfaces.
-   IDEA: misty lavender: white cards floating on a grey-white page.
-   COLOUR: page #F7F7FB, cards white, income lavender #8C86B8, expenses blue-grey #C5CAD6, overspend antique rose #C98A9B. Dark mode has its own set.
-   TYPE: Heebo, lighter weights (300 numbers, 500 headings), nothing under 15px.
-   LAYOUT: one column for the phone, sticky month bar, sticky bottom tabs, bottom sheets for editing. */
+   IDEA: graphite and blue. Grey surfaces; colour appears only where it carries meaning:
+   blue = saving / positive, burnt orange = overspend / needs attention.
+   TYPE: Heebo, lighter weights, nothing under 14px.
+   LAYOUT: one column for the phone, 4 bottom tabs, bottom sheets for editing. */
 :root{color-scheme:light dark;
---bg:light-dark(#F7F7FB,#15151C);--card:light-dark(#FFFFFF,#1E1E28);--ink:light-dark(#2A2A3C,#E9E8F2);--mute:light-dark(#686880,#A3A2B8);--line:light-dark(#E6E6EF,#2D2D3B);
---inc:light-dark(#8C86B8,#9C96CC);--incink:light-dark(#5E5896,#C2BDEB);--exp:light-dark(#C5CAD6,#5A6072);--bad:#C98A9B;--badink:light-dark(#A04F66,#E8AABB);
---soft:light-dark(#EFEEF8,#272635);--sh:light-dark(0 1px 2px rgba(42,42,80,.04),0 6px 20px rgba(42,42,80,.07),0 1px 2px rgba(0,0,0,.3));}
+--bg:light-dark(#F5F5F4,#141416);--card:light-dark(#FFFFFF,#1E1E21);--ink:light-dark(#1C1C1E,#ECECEE);--mute:light-dark(#5F6066,#A1A1A8);--line:light-dark(#E8E8EA,#2C2C30);
+--fill:light-dark(#3A3A3C,#C7C7CC);--fill2:light-dark(#6E6E73,#8E8E93);--track:light-dark(#E8E8EA,#2C2C30);--soft:light-dark(#EFEFF0,#26262A);
+--pri:light-dark(#1C1C1E,#ECECEE);--save:light-dark(#2E6FDB,#6FA8FF);--saveink:light-dark(#1F4FA8,#9CC2FF);--savebg:light-dark(#E6EEFB,#1D2A40);
+--bad:light-dark(#C2410C,#F5A26B);--badink:light-dark(#9A3412,#F5A26B);--badbg:light-dark(#FDECE3,#3A2A1C);--exp:light-dark(#8E8E93,#6E6E73);
+--sh:light-dark(0 1px 2px rgba(0,0,0,.04),0 1px 2px rgba(0,0,0,.4));--sh2:light-dark(0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.4));}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Heebo,"Segoe UI",Arial,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* header */
-.top{padding:calc(10px + env(safe-area-inset-top)) max(4vw,16px) 6px;max-width:860px;margin:0 auto}
-.top .meta{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:15px;color:var(--mute)}
+.top{padding:calc(8px + env(safe-area-inset-top)) max(4vw,16px) 0;max-width:860px;margin:0 auto}
+.top .meta{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px;color:var(--mute)}
 .top .meta .upd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top h1{font-size:22px;line-height:1.25;margin:4px 0 0;font-weight:500;text-wrap:balance}
+.top h1{font-size:22px;line-height:1.25;margin:4px 0 0;font-weight:500}
+.top h1:empty,.top p:empty{display:none}
 .top p{margin:2px 0 0;color:var(--mute);font-size:15px}
-.lo{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:15px;padding:8px 0;flex:none}
+.lo{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:14px;padding:8px 0;flex:none}
 .wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,16px)}
 
 /* surfaces */
-.card{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:16px;margin:12px 0}
-.card h2{font-size:18px;margin:0 0 10px;line-height:1.25;font-weight:500}
-.card h3{font-size:15px;margin:18px 0 6px;color:var(--mute);font-weight:500}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--sh2);padding:16px;margin:12px 0}
+.card h2{font-size:18px;margin:0;line-height:1.25;font-weight:500}
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.hd .s{font-size:15px;color:var(--mute)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .sp{flex:1}
 .btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:15px}
-.btn.pri{background:var(--incink);color:#fff;border-color:var(--incink)}
-@media (prefers-color-scheme:dark){.btn.pri{color:#15151C}}
+.btn.pri{background:var(--pri);color:#fff;border-color:var(--pri);font-weight:500}
+@media (prefers-color-scheme:dark){.btn.pri{color:#141416}}
 .btn:disabled{opacity:.45}
-.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.click:focus-visible,.nav a:focus-visible{outline:3px solid var(--inc);outline-offset:2px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.click:focus-visible,.nav a:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--save);outline-offset:2px}
 select,input[type=text],input[type=search],textarea{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:8px 12px;font-size:16px}
-.neg{color:var(--badink)!important}.pos{color:var(--incink)}
-.msg{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:16px;margin:16px 0}
+.neg{color:var(--badink)!important}.pos{color:var(--saveink)}
+.msg{background:var(--card);border-radius:18px;box-shadow:var(--sh2);padding:16px;margin:16px 0}
 .msg.err{border-inline-start:4px solid var(--bad)}
 .note{font-size:15px;color:var(--mute)}
 .click{cursor:pointer}
+.more{display:flex;align-items:center;justify-content:center;min-height:44px;width:100%;border:0;background:none;color:var(--pri);font-weight:500;cursor:pointer}
 .flash{animation:fl 1.6s ease-out}
 @keyframes fl{0%{background:var(--soft)}100%{background:transparent}}
 
-/* month bar (sticky) */
-.mbar{position:sticky;top:0;z-index:4;background:var(--bg);display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;align-items:center;padding:max(8px,env(safe-area-inset-top)) 0 8px}
-.mbar .btn{padding:0;font-size:20px;border-radius:50%;width:48px;height:48px;background:var(--card);box-shadow:var(--sh);border:0}
-.mbar select{text-align:center;text-align-last:center;font-weight:500;font-size:17px;border:0;box-shadow:var(--sh);border-radius:24px}
+/* month bar */
+.mbar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;gap:8px;align-items:center;margin:8px 0 4px}
+.ib{width:44px;height:44px;border-radius:22px;border:0;background:var(--card);box-shadow:var(--sh);display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;padding:0}
+.ib svg{stroke:var(--ink)}
+.ib:disabled{opacity:.4}
+.mbar select{text-align:center;text-align-last:center;font-weight:500;font-size:17px;border:0;box-shadow:var(--sh);border-radius:22px;background:var(--card);min-height:44px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0}
+.chip2{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:18px;background:var(--badbg);color:var(--badink);text-decoration:none;font-size:15px;font-weight:500}
 
-/* three numbers */
-.k3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:14px 10px;width:100%;border:0;font:inherit;text-align:center}
+/* bars */
+.track{position:relative;height:10px;border-radius:5px;background:var(--track)}
+.track.t8{height:8px;border-radius:4px}.track.t14{height:14px;border-radius:7px}
+.fill{position:absolute;top:0;bottom:0;inset-inline-start:0;border-radius:inherit;background:var(--fill)}
+.fill.over{background:var(--bad)}.fill.save{background:var(--save)}.fill.f2{background:var(--fill2)}
+.mark{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);border-radius:1px}
+.hero .big{font-size:44px;font-weight:300;line-height:1.1}
+.lrow{display:flex;flex-direction:column;gap:6px;padding:8px 0}
+.lrow .h{display:flex;justify-content:space-between;gap:8px}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border-bottom:0}
+.k3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100%;border:0;background:none;padding:0;text-align:center;cursor:pointer}
 .k3 .l{font-size:15px;color:var(--mute)}
-.k3 .v{font-size:clamp(19px,5.4vw,26px);font-weight:400;line-height:1.25}
-.k3 .c{grid-column:1/-1;font-size:15px;color:var(--mute);margin-top:6px}
-.cmpt{width:100%;border-collapse:collapse;font-size:15px;margin-top:4px}
+.k3 .v{font-size:clamp(19px,5.4vw,24px);font-weight:400;line-height:1.3}
+.split{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--track);margin-top:12px}
+.split i{display:block;height:100%}
+.cmpt{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}
 .cmpt th{font-weight:400;color:var(--mute);text-align:start;padding:6px 4px}
 .cmpt td{padding:8px 4px;border-top:1px solid var(--line)}
 .cmpt td.n,.cmpt th.n{text-align:left}
+.chip{display:inline-block;font-size:14px;line-height:1.5;padding:0 8px;border-radius:10px;background:var(--soft);font-weight:500}
+.chip.miss{background:none;border:1px solid var(--bad);color:var(--badink)}
 
-/* budget bars */
-.bar{padding:12px 0;border-bottom:1px solid var(--line)}
-.bar:last-child{border-bottom:0}
-.bar .h{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
-.bar .nm{font-weight:500;font-size:16px}
-.bar .pc{font-size:20px;font-weight:400}
-.bar .vv{font-size:15px;color:var(--mute);margin-top:4px}
-.track{height:8px;border-radius:6px;background:var(--soft);overflow:hidden;margin-top:6px}
-.fill{height:100%;background:var(--inc);border-radius:6px}
-.fill.over{background:var(--bad)}
-.sub{margin:0 0 4px;padding-inline-start:12px;border-inline-start:2px solid var(--soft)}
-.sub .bar .nm{font-weight:400}
-.chev{color:var(--mute);font-size:15px;display:inline-block;transition:transform .2s}
-.chev.open{transform:rotate(180deg)}
+/* segmented */
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--track);border-radius:22px;padding:3px;margin:6px 0 2px}
+.seg a,.seg button{display:flex;align-items:center;justify-content:center;min-height:38px;border-radius:20px;color:var(--mute);text-decoration:none;font-size:15px;font-weight:500;border:0;background:none;cursor:pointer;padding:0 14px}
+.seg .on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
 
-/* year chart */
+/* year */
 .fig{position:relative;height:280px;margin-top:10px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.tip{position:absolute;top:4px;z-index:2;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);border-radius:14px;padding:10px 12px;font-size:15px;width:190px}
+.tip{position:absolute;top:4px;z-index:2;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh2);border-radius:14px;padding:10px 12px;font-size:15px;width:190px}
 .tip b{font-weight:500}
 .tip div{display:flex;justify-content:space-between;gap:8px}
 .tip .btn{margin-top:8px;width:100%;min-height:40px}
@@ -103,73 +116,100 @@ table.mt{width:100%;border-collapse:collapse;font-size:15px}
 .mt tr.sel td{background:var(--soft)}
 .scroll{overflow-x:auto}
 
+/* budget: diverging rows */
+.dv{display:grid;grid-template-columns:118px minmax(0,1fr) 70px;gap:10px;align-items:center;min-height:50px;border-bottom:1px solid var(--line);cursor:pointer}
+.dv:last-child{border-bottom:0}
+.dv .nm{display:flex;flex-direction:column;line-height:1.25;font-size:15px}
+.dv .nm .num{font-size:14px;color:var(--mute);text-align:right}
+.dv .bz{position:relative;height:16px}
+.dv .bz .c{position:absolute;top:-4px;bottom:-4px;left:50%;width:1px;background:var(--fill2)}
+.dv .bz .o{position:absolute;top:2px;bottom:2px;background:var(--bad);border-radius:4px 0 0 4px}
+.dv .bz .u{position:absolute;top:2px;bottom:2px;background:var(--fill2);border-radius:0 4px 4px 0}
+.dv .v{text-align:left;font-size:15px}
+.dvh{display:grid;grid-template-columns:118px minmax(0,1fr) 70px;gap:10px;font-size:14px;color:var(--mute);padding-bottom:6px}
+.dvh .mid{display:flex;justify-content:space-between}
+.chipb{min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:15px}
+
 /* transactions */
-.tx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.tx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .tx:last-child{border-bottom:0}
+.tx.fut{opacity:.55}
 .tx .ds{font-weight:500;overflow-wrap:anywhere}
-.tx .am{font-size:18px;font-weight:500;text-align:left}
-.tx .mt2{font-size:15px;color:var(--mute);grid-column:1/-1}
-.chip{display:inline-block;font-size:15px;line-height:1.4;padding:0 10px;border-radius:20px;background:var(--soft)}
-.chip.miss{background:none;border:1px solid var(--bad);color:var(--badink)}
+.tx .am{font-size:17px;text-align:left}
+.tx .mt2{font-size:14px;color:var(--mute);grid-column:1/-1}
 .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .filters .full{grid-column:1/-1}
 .tog{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
-.tog input{width:22px;height:22px;accent-color:var(--incink)}
+.tog input[type=checkbox]{width:22px;height:22px;accent-color:var(--pri);flex:none}
+.cls{border:2px solid var(--line)}
+.qk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.qk button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:15px;cursor:pointer}
+.qk button[aria-pressed=true]{border:2px solid var(--pri);background:var(--soft);font-weight:500}
 
-/* cashflow */
-.cf-res{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
-.cf-res .it{padding:8px;border-radius:12px}
-.cf-res .l{font-size:15px;color:var(--mute)}
-.cf-res .v{font-size:clamp(28px,8vw,38px);font-weight:300;line-height:1.2}
-.fld{display:grid;grid-template-columns:minmax(0,1fr) 128px 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.fld:last-of-type{border-bottom:0}
-.fld label{font-size:15px}
-.fld input{width:100%;text-align:left;direction:ltr;font-size:17px}
-.fld .calc{grid-column:2/4;text-align:left;direction:ltr;font-size:15px;color:var(--incink);margin-top:-2px}
-.fld .calc:empty{display:none}
-.cf-sum{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:3;border:1px solid var(--line);margin-bottom:4px}
-.cf-sum .cf-res{grid-template-columns:repeat(2,minmax(0,1fr))}
-.cf-sum .it{padding:2px 6px}
-.cf-sum{padding:10px 14px}
-body.editing .cf-sum{position:static}
-.cf-sum .cf-res{gap:8px}
-.cf-sum .it{border-radius:12px;padding:6px 10px}
-.cf-sum .it.good{background:light-dark(#E7F2EC,#1C3127)}.cf-sum .it.good .v,.cf-sum .it.good .w{color:light-dark(#3D7559,#93D3B0)}
-.cf-sum .it.bad{background:light-dark(#F8E7EC,#3A2730)}.cf-sum .it.bad .v,.cf-sum .it.bad .w{color:var(--badink)}
-.cf-sum .w{font-size:15px;font-weight:500}
-.fld input.neg{color:var(--badink)}
-.cf-sum .v{font-size:clamp(22px,6.4vw,30px)}
-.fx{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:15px;color:var(--mute);padding:0}
-.fx[aria-pressed=true]{background:var(--soft);color:var(--incink);border-color:var(--inc)}
+/* cashflow timeline */
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 0}
+.res .it{border-radius:14px;padding:10px 12px;background:var(--savebg)}
+.res .it .l{font-size:15px;color:var(--saveink)}
+.res .it .v{font-size:clamp(22px,6.4vw,26px);color:var(--saveink)}
+.res .it.bad{background:var(--badbg)}.res .it.bad .l,.res .it.bad .v{color:var(--badink)}
+.tl{position:relative}
+.tl::before{content:"";position:absolute;top:30px;bottom:30px;inset-inline-start:25px;width:2px;background:var(--line)}
+.tl .dt{font-size:15px;font-weight:500;color:var(--mute);padding:12px 0 2px;padding-inline-start:28px}
+.ev{display:grid;grid-template-columns:20px minmax(0,1fr) 132px 40px;gap:8px;align-items:center;min-height:50px;position:relative}
+.ev .dot{justify-self:center;width:8px;height:8px;border-radius:4px;background:var(--fill2)}
+.ev .lb{display:flex;flex-direction:column;line-height:1.3;font-size:15px}
+.ev .lb small{font-size:14px;color:var(--mute)}
+.ev .am{text-align:left;font-size:17px}
+.ev input{width:100%;text-align:left;direction:ltr;font-size:17px;min-height:44px;padding:6px 10px}
+.ev .calc{grid-column:3/5;text-align:left;direction:ltr;font-size:14px;color:var(--mute);margin-top:-4px}
+.ev .calc:empty{display:none}
+.fx{width:40px;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:15px;color:var(--mute);padding:0}
+.fx[aria-pressed=true]{background:var(--soft);color:var(--ink);border-color:var(--fill2)}
+.bal{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;align-items:center;padding:6px 0 10px}
+.bal .dot{justify-self:center;width:14px;height:14px;border-radius:7px;background:var(--save)}
+.bal .bx{background:var(--savebg);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;gap:6px}
+.bal .bx .h{display:flex;justify-content:space-between;align-items:baseline;color:var(--saveink)}
+.bal .bx .h>.num{font-size:20px}
+.bal.bad .dot{background:var(--bad)}.bal.bad .bx{background:var(--badbg)}.bal.bad .bx .h{color:var(--badink)}
+.bal .tr{height:6px;border-radius:3px;background:light-dark(#C9DAF7,#2A3B57);position:relative}
+.bal .tr i{position:absolute;top:0;bottom:0;inset-inline-start:0;border-radius:3px;background:var(--save)}
+.bal.bad .tr i{background:var(--bad)}
 
-/* month/year switch, pace, budget, savings */
-.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:22px;padding:3px;margin:6px 0 2px}
-.seg a{display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:20px;color:var(--mute);text-decoration:none;font-size:15px;font-weight:500}
-.seg a.on{background:var(--card);color:var(--incink);box-shadow:var(--sh)}
-.track{position:relative}
-.mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.55;border-radius:1px}
-.pace{padding:12px 16px;border-top:1px solid var(--line);font-size:15px}
-.pace b{font-weight:500}
+/* wealth */
+.segbar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--track)}
+.segbar i{display:block;height:100%}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;color:var(--mute)}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+.lg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.acc{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:52px;border-bottom:1px solid var(--line);cursor:pointer}
+.acc:last-child{border-bottom:0}
+.acc .d{width:8px;height:8px;border-radius:4px;background:var(--save)}
+.acc.old .d{background:var(--bad)}
+.acc .nm{display:flex;flex-direction:column;line-height:1.3}
+.acc .nm small{font-size:14px;color:var(--mute)}
+.acc.old .nm small{color:var(--badink)}
+.acc .v{font-size:17px}
+.upd-btn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 16px;border-radius:14px;border:0;background:var(--pri);color:#fff;font-weight:500;cursor:pointer;margin:12px 0}
+@media (prefers-color-scheme:dark){.upd-btn{color:#141416}}
+.upd-btn .num{background:rgba(127,127,127,.25);border-radius:12px;padding:2px 10px}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+.quick .btn{min-height:40px}
+.dlg input[type=date]{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:8px 12px;font-size:16px}
+.calc1{font-size:15px;color:var(--mute);direction:ltr;text-align:left;min-height:22px}
 .brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;border-bottom:1px solid var(--line);align-items:baseline}
 .brow:last-child{border-bottom:0}
 .brow .nm{font-weight:500}
 .brow .bv{font-size:18px;text-align:left}
 .brow .av{grid-column:1/-1;font-size:15px;color:var(--mute)}
 .ghd{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 0;padding-bottom:4px;border-bottom:2px solid var(--soft)}
-.ghd:first-of-type{margin-top:6px}
 .ghd b{font-weight:500;font-size:16px}
 .ghd span{color:var(--mute);font-size:15px}
-.stale{display:inline-block;font-size:15px;line-height:1.4;padding:0 8px;border-radius:12px;background:light-dark(#F6E7EB,#3a2930);color:var(--badink)}
-.quick{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
-.quick .btn{min-height:40px}
-.dlg input[type=date]{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:8px 12px;font-size:16px}
-.calc1{font-size:15px;color:var(--incink);direction:ltr;text-align:left;min-height:22px}
 
 /* bottom nav and sheets */
-.nav{position:fixed;inset-inline:0;bottom:0;background:var(--card);box-shadow:0 -1px 0 var(--line),0 -6px 20px rgba(42,42,80,.05);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.nav{position:fixed;inset-inline:0;bottom:0;background:var(--card);box-shadow:0 -1px 0 var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:5}
 .nav a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:24px;color:var(--mute);text-decoration:none;font-weight:500;font-size:15px}
-.nav a.on{color:var(--incink);background:var(--soft)}
-.dlg{position:fixed;inset:0;background:rgba(20,20,40,.35);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.nav a.on{color:var(--ink);background:var(--soft)}
+.dlg{position:fixed;inset:0;background:rgba(10,10,12,.35);display:none;align-items:flex-end;justify-content:center;z-index:10}
 .dlg.open{display:flex}
 .dlg .box{background:var(--card);width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:10px max(4vw,16px) calc(18px + env(safe-area-inset-bottom));animation:up .22s ease-out}
 .dlg .box::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
@@ -178,7 +218,7 @@ body.editing .cf-sum{position:static}
 .dlg .f{display:grid;gap:6px;margin:12px 0}
 .dlg .f label{font-size:15px;color:var(--mute)}
 .dlg textarea{min-height:80px;resize:vertical}
-@media(min-width:700px){.dlg{align-items:center}.dlg .box{border-radius:22px}.cf-res{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:700px){.dlg{align-items:center}.dlg .box{border-radius:22px}}
 </style>
 </head>
 <body>
@@ -191,12 +231,11 @@ body.editing .cf-sum{position:static}
 
 <main class="wrap" id="app"><div class="msg" id="boot">טוען…</div></main>
 
-<nav class="nav" id="nav">
+<nav class="nav" id="nav" aria-label="ניווט ראשי">
   <a href="#month" data-v="month">חודש</a>
-  <a href="#tx" data-v="tx">תנועות</a>
   <a href="#budget" data-v="budget">תקציב</a>
   <a href="#cashflow" data-v="cashflow">תזרים</a>
-  <a href="#savings" data-v="savings">חסכונות</a>
+  <a href="#savings" data-v="savings">הון</a>
 </nav>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="box" id="dbox"></div></div>
 
@@ -209,13 +248,19 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const nf=new Intl.NumberFormat('he-IL',{maximumFractionDigits:0});
 const ils=v=>'<span class="num">'+(v<0?'-':'')+'₪'+nf.format(Math.abs(Math.round(v)))+'</span>';
 const sgn=v=>'<span class="num">'+(v>0?'+':v<0?'-':'')+'₪'+nf.format(Math.abs(Math.round(v)))+'</span>';
-const num=s=>{if(typeof s==='number')return s;const t=String(s==null?'':s).replace(/[₪€,\s‏‎]/g,'').replace('−','-');const v=parseFloat(t);return isNaN(v)?0:v};
+const num=s=>{if(typeof s==='number')return s;const t=String(s==null?'':s).replace(/[₪€$,\s‏‎]/g,'').replace('−','-');const v=parseFloat(t);return isNaN(v)?0:v};
 const pd=s=>{const m=/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})/.exec(String(s||'').trim());if(!m)return null;let y=+m[3];if(y<100)y+=2000;return new Date(y,m[2]-1,+m[1])};
 const mkOf=d=>d?d.getFullYear()*100+d.getMonth()+1:0;
 const mkName=mk=>MN[mk%100-1]+' '+Math.floor(mk/100);
 const tr=s=>String(s||'').trim();
+const pct=(a,b)=>b>0?Math.max(0,Math.min(100,a/b*100)):(a>0?100:0);
+const dmy=d=>d?d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear():'';
+const IC={
+  prev:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  next:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  search:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>'};
 let D=null;
-const S={view:'month',mk:0,year:0,open:{},cmp:false,tip:null,f:{q:'',src:'',cat:'',miss:false,scope:'month'},limit:200,cfDirty:false,cfMsg:''};
+const S={view:'month',mk:0,year:0,cmp:false,tip:null,f:{q:'',src:'',cat:'',miss:false,scope:'month'},limit:200,cfDirty:false,cfMsg:'',bf:'over',ov:{},skip:new Set()};
 const CID='647824238829-2utntkil3591vcd0f326hl2ok6d2nd84.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/spreadsheets';
 const API='https://sheets.googleapis.com/v4/spreadsheets/'+SID;
@@ -235,14 +280,14 @@ function errMsg(e){
 function needLogin(msg){
   tok=null;try{localStorage.removeItem('bt')}catch(e){}
   $('#ttl').textContent='התחברות לגוגל';
-  $('#sub').textContent='כדי לקרוא ולעדכן את הגיליון צריך להתחבר לחשבון הגוגל שבו נמצא הקובץ.';
+  $('#sub').textContent='';
   $('#app').innerHTML='<div class="msg">'+(msg?'<p>'+esc(msg)+'</p>':'')+'<button class="btn pri" id="login">התחברות עם Google</button></div>';
   $('#login').onclick=login;
 }
 function login(){
   const g=window.google&&google.accounts&&google.accounts.oauth2;
   if(!g){$('#app').innerHTML='<div class="msg err">ספריית ההתחברות של גוגל עוד לא נטענה. חכי רגע ונסי שוב, או טעני מחדש את הדף.</div><button class="btn pri" id="login">התחברות עם Google</button>';$('#login').onclick=login;return}
-  if(!tc)tc=g.initTokenClient({client_id:CID,scope:SCOPE,login_hint:'yochi.bardugo@gmail.com',
+  if(!tc)tc=g.initTokenClient({client_id:CID,scope:SCOPE,
     callback:r=>{if(r&&r.access_token){tok={t:r.access_token,exp:Date.now()+(parseInt(r.expires_in)||3600)*1000};try{localStorage.setItem('bt',JSON.stringify(tok))}catch(e){}load()}else needLogin('ההתחברות לא הושלמה'+(r&&r.error?' ('+r.error+')':'')+'.')},
     error_callback:e=>needLogin('ההתחברות בוטלה או נחסמה'+(e&&e.type?' ('+e.type+')':'')+'. אם חלון ההתחברות לא נפתח, אפשרי חלונות קופצים לאתר הזה.')});
   tc.requestAccessToken();
@@ -293,20 +338,23 @@ async function load(o){
 
 function parse(cats,fin,base,grps,buds,cf,set){
   const meta={},catNames=[];
-  for(const r of cats){if(!r[0])continue;catNames.push(r[0]);meta[tr(r[0])]={name:r[0],group:tr(r[1]),type:tr(r[2]),on:tr(r[3])==='כן',fixed:tr(r[4])==='כן'}}
+  for(const r of cats){if(!r[0])continue;catNames.push(r[0]);meta[tr(r[0])]={name:r[0],group:tr(r[1]),type:tr(r[2]),on:tr(r[3])==='כן',fixed:tr(r[4])==='כן',day:parseInt(r[5])||0}}
   const bud={};for(const r of buds){if(r[0])bud[tr(r[0])]=num(r[1])}
   const show=grps.filter(r=>tr(r[1])==='כן').map(r=>tr(r[0]));
   const rows=fin.filter(r=>r[0]&&r[1]!==undefined).map((r,i)=>{const d=pd(r[0]);return {i,d,desc:r[1]||'',exp:num(r[2]),inc:num(r[3]),cat:tr(r[5]),src:tr(r[6]),qty:Math.max(1,parseInt(r[9])||1),note:r[10]||'',mk:mkOf(pd(r[11]))||mkOf(d)}});
   const bs=base.map((r,i)=>({row:i+2,d:pd(r[0]),desc:r[1]||'',exp:num(r[2]),inc:num(r[3]),src:tr(r[4]),note:r[12]||''})).filter(b=>b.desc);
   const cell=(r,c)=>((cf[r-1]||[])[c])||'';
-  const credit=num(((set.find(r=>tr(r[0])==='Credit_Charge_Day'))||[])[1])||10;
-  D={meta,catNames,bud,show,rows,bs,credit,loaded:new Date(),cf:{
+  const setv=k=>((set.find(r=>tr(r[0])===k))||[])[1];
+  const credit=num(setv('Credit_Charge_Day'))||10;
+  const start=mkOf(pd(setv('Start Date')))||0;
+  D={meta,catNames,bud,show,rows,bs,credit,start,loaded:new Date(),cf:{
     upd:cell(1,4),today:cell(4,2),
     b7:num(cell(7,1)),c7:num(cell(7,2)),d7:num(cell(7,3)),e7:num(cell(7,4)),
     b10:num(cell(10,1)),c10:num(cell(10,2)),
     b14:num(cell(14,1)),c14:num(cell(14,2)),d14:num(cell(14,3)),
     b17:num(cell(17,1)),c17:num(cell(17,2)),d17:num(cell(17,3))}};
-  const mks=[...new Set(rows.map(r=>r.mk).filter(Boolean))].sort((a,b)=>a-b);
+  /* months before Settings "Start Date" are not shown or averaged */
+  const mks=[...new Set(rows.map(r=>r.mk).filter(m=>m&&(!start||m>=start)))].sort((a,b)=>a-b);
   D.mks=mks;
   const now=mkOf(new Date());
   if(!S.mk||!mks.includes(S.mk)){const past=mks.filter(m=>m<=now);S.mk=past.length?past[past.length-1]:mks[mks.length-1]||now}
@@ -316,35 +364,40 @@ function parse(cats,fin,base,grps,buds,cf,set){
 
 function kind(cat){const m=D.meta[tr(cat)];if(!m||!m.on)return null;return m.type==='הכנסה'?'i':m.type==='הוצאה'?'e':null}
 const missing=r=>!r.cat||r.cat.indexOf('חסר')>=0||!D.meta[r.cat];
+/* saving = expense categories whose group is a saving group (פנסיה, קרן השתלמות). Consumption = expenses without them. */
+const isSave=n=>{const m=D.meta[tr(n)];return !!(m&&m.group.indexOf('חיסכון')>=0)};
 function agg(mk){
   if(!D.aggc)D.aggc={};if(D.aggc[mk])return D.aggc[mk];
-  const a=D.aggc[mk]={inc:0,exp:0,cats:{},miss:0,n:0};
+  const a=D.aggc[mk]={inc:0,exp:0,save:0,kas:0,cats:{},miss:0,n:0};
   for(const r of D.rows){if(r.mk!==mk)continue;a.n++;if(missing(r)){a.miss++;continue}
+    if(r.cat==='קרן כספית')a.kas+=r.exp-r.inc;
     const k=kind(r.cat);const c=a.cats[r.cat]||(a.cats[r.cat]={inc:0,exp:0});
-    if(k==='i'){a.inc+=r.inc;c.inc+=r.inc}else if(k==='e'){a.exp+=r.exp;c.exp+=r.exp}}
-  a.bal=a.inc-a.exp;return a;
+    if(k==='i'){a.inc+=r.inc;c.inc+=r.inc}else if(k==='e'){a.exp+=r.exp;c.exp+=r.exp;if(isSave(r.cat))a.save+=r.exp}}
+  a.bal=a.inc-a.exp;a.cons=a.exp-a.save;a.sav=a.inc-a.cons;return a;
 }
-function yearAgg(y){const out=[];for(let m=1;m<=12;m++){const mk=y*100+m;const a=agg(mk);out.push({mk,inc:a.inc,exp:a.exp,bal:a.bal,has:a.n>0})}return out}
+function yearAgg(y){const out=[];for(let m=1;m<=12;m++){const mk=y*100+m;const a=D.mks.includes(mk)?agg(mk):{inc:0,exp:0,bal:0,n:0};out.push({mk,inc:a.inc,exp:a.exp,bal:a.bal,has:a.n>0})}return out}
 
 /* ---------- views ---------- */
-function setView(v){S.view=v;for(const a of document.querySelectorAll('.nav a')){const on=a.dataset.v===v||(v==='year'&&a.dataset.v==='month');a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}}
+function setView(v){S.view=v;const tab=v==='year'||v==='tx'?'month':v;for(const a of document.querySelectorAll('.nav a')){const on=a.dataset.v===tab;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}}
 const VIEWS=['year','month','tx','budget','cashflow','savings'];
 function route(){const h=(location.hash||'').slice(1);setView(VIEWS.includes(h)?h:'month');S.tip=null;if(D)render();window.scrollTo(0,0)}
 function render(){
-  if(!D)return;
+  if(!D)return;closeDlg();
   if(S.view==='year')vYear();else if(S.view==='tx')vTx();else if(S.view==='cashflow')vCash();else if(S.view==='budget')vBudget();else if(S.view==='savings')vSav();else vMonth();
 }
+const SEG=v=>'<nav class="seg" aria-label="תצוגה"><a href="#month"'+(v==='month'?' class="on" aria-current="page"':'')+'>חודש</a><a href="#year"'+(v==='year'?' class="on" aria-current="page"':'')+'>שנה</a></nav>';
+const trk=(p,cls,mark,size)=>'<div class="track'+(size?' '+size:'')+'"><div class="fill'+(cls?' '+cls:'')+'" style="width:'+p.toFixed(1)+'%"></div>'+(mark!=null?'<span class="mark" style="inset-inline-start:'+(mark*100).toFixed(1)+'%" title="היום בחודש"></span>':'')+'</div>';
 
 function vYear(){
   const years=[...new Set(D.mks.map(m=>Math.floor(m/100)))];
   if(!years.includes(S.year))S.year=years[years.length-1];
   const ya=yearAgg(S.year);const ti=ya.reduce((s,x)=>s+x.inc,0),te=ya.reduce((s,x)=>s+x.exp,0);
-  $('#ttl').innerHTML=esc(S.year)+': מאזן '+(ti-te>=0?'חיובי':'שלילי')+' של '+ils(ti-te);
+  $('#ttl').innerHTML=esc(S.year)+': מאזן '+ils(ti-te);
   $('#sub').innerHTML='הכנסות '+ils(ti)+' · הוצאות '+ils(te);
-  let h=SEG('year')+'<section class="card"><div class="row"><h2 class="sp" style="margin:0">הכנסות מול הוצאות</h2><select id="ysel" aria-label="בחירת שנה">'+years.map(y=>'<option'+(y===S.year?' selected':'')+'>'+y+'</option>').join('')+'</select></div>';
-  h+='<div class="fig"><svg id="ych" role="img" aria-label="גרף הכנסות והוצאות לפי חודש. לחיצה על חודש מציגה את הסכומים"></svg><div id="ytip" class="tip" hidden></div></div>';
-  h+='<div class="legend"><span><i style="background:var(--inc)"></i>הכנסות</span><span><i style="background:var(--exp)"></i>הוצאות</span><span><i style="background:var(--ink);height:3px;vertical-align:4px"></i>מאזן</span></div></section>';
-  h+='<section class="card"><h2>לפי חודש</h2><div class="scroll"><table class="mt"><thead><tr><th>חודש</th><th class="n">הכנסות</th><th class="n">הוצאות</th><th class="n">מאזן</th></tr></thead><tbody>';
+  let h=SEG('year')+'<section class="card"><div class="row"><h2 class="sp">הכנסות מול הוצאות</h2><select id="ysel" aria-label="בחירת שנה">'+years.map(y=>'<option'+(y===S.year?' selected':'')+'>'+y+'</option>').join('')+'</select></div>';
+  h+='<div class="fig"><svg id="ych" role="img" aria-label="גרף הכנסות והוצאות לפי חודש"></svg><div id="ytip" class="tip" hidden></div></div>';
+  h+='<div class="legend"><span><i style="background:var(--save)"></i>הכנסות</span><span><i style="background:var(--exp)"></i>הוצאות</span><span><i style="background:var(--ink);height:3px;vertical-align:4px"></i>מאזן</span></div></section>';
+  h+='<section class="card"><h2 style="margin-bottom:6px">לפי חודש</h2><div class="scroll"><table class="mt"><thead><tr><th>חודש</th><th class="n">הכנסות</th><th class="n">הוצאות</th><th class="n">מאזן</th></tr></thead><tbody>';
   for(const x of ya){if(!x.has)continue;h+='<tr class="click'+(x.mk===S.mk?' sel':'')+'" data-mk="'+x.mk+'" tabindex="0"><td>'+MN[x.mk%100-1]+'</td><td class="n">'+ils(x.inc)+'</td><td class="n">'+ils(x.exp)+'</td><td class="n'+(x.bal<0?' neg':'')+'">'+ils(x.bal)+'</td></tr>'}
   h+='<tr><td><b>סה״כ</b></td><td class="n"><b>'+ils(ti)+'</b></td><td class="n"><b>'+ils(te)+'</b></td><td class="n'+(ti-te<0?' neg':'')+'"><b>'+ils(ti-te)+'</b></td></tr></tbody></table></div></section>';
   $('#app').innerHTML=h;
@@ -362,17 +415,17 @@ function drawYear(){
   const tick=niceStep((mx-mn)/(narrow?3:4));
   const cxOf=i=>W-pr-(i+.5)*step;
   let g='';
-  for(let v=Math.ceil(mn/tick)*tick;v<=mx+1;v+=tick){const yy=y(v);g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--line)" stroke-width="'+(v===0?1.5:1)+'"/>';if(!narrow)g+='<text x="'+(pl-6)+'" y="'+(yy+5)+'" text-anchor="end" font-size="15" fill="var(--mute)">'+(Math.round(v/1000))+'K</text>'}
+  for(let v=Math.ceil(mn/tick)*tick;v<=mx+1;v+=tick){const yy=y(v);g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--line)" stroke-width="'+(v===0?1.5:1)+'"/>';if(!narrow)g+='<text x="'+(pl-6)+'" y="'+(yy+5)+'" text-anchor="end" font-size="14" fill="var(--mute)">'+(Math.round(v/1000))+'K</text>'}
   const pts=[];
   ya.forEach((x,i)=>{
     const cx=cxOf(i),hl=S.tip===i||(S.tip==null&&x.mk===S.mk);
     if(hl)g+='<rect x="'+(cx-step/2+1)+'" y="'+pt+'" width="'+(step-2)+'" height="'+ih+'" rx="8" fill="var(--soft)"/>';
     if(x.has){
-      g+='<rect x="'+(cx+1)+'" y="'+y(x.inc)+'" width="'+bw+'" height="'+Math.max(0,y(0)-y(x.inc))+'" rx="3" fill="var(--inc)"/>';
+      g+='<rect x="'+(cx+1)+'" y="'+y(x.inc)+'" width="'+bw+'" height="'+Math.max(0,y(0)-y(x.inc))+'" rx="3" fill="var(--save)"/>';
       g+='<rect x="'+(cx-1-bw)+'" y="'+y(x.exp)+'" width="'+bw+'" height="'+Math.max(0,y(0)-y(x.exp))+'" rx="3" fill="var(--exp)"/>';
       pts.push([cx,y(x.bal),x.bal]);
     }
-    g+='<text x="'+cx+'" y="'+(H-7)+'" text-anchor="middle" font-size="15" fill="'+(hl?'var(--ink)':'var(--mute)')+'">'+(i+1)+'</text>';
+    g+='<text x="'+cx+'" y="'+(H-7)+'" text-anchor="middle" font-size="14" fill="'+(hl?'var(--ink)':'var(--mute)')+'">'+(i+1)+'</text>';
   });
   if(pts.length>1)g+='<polyline points="'+pts.map(p=>p[0]+','+p[1]).join(' ')+'" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round"/>';
   for(const p of pts)g+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.5" fill="'+(p[2]<0?'var(--bad)':'var(--ink)')+'"/>';
@@ -390,63 +443,73 @@ function drawYear(){
 function niceStep(v){const p=Math.pow(10,Math.floor(Math.log10(Math.max(v,1))));const n=v/p;return (n<=1?1:n<=2?2:n<=5?5:10)*p}
 const ro=new ResizeObserver(()=>{if(S.view==='year')drawYear()});ro.observe(document.body);
 
+/* ---------- month ---------- */
 function goMonth(d){const i=D.mks.indexOf(S.mk),j=i+d;if(j<0||j>=D.mks.length)return;S.mk=D.mks[j];S.year=Math.floor(S.mk/100);vMonth()}
+/* the month split into: everyday (household, not fixed, not accumulating), fixed (all other expenses without saving), accumulating, saving */
+function parts(mk){
+  const a=agg(mk),v=[],f=[];
+  for(const n in D.meta){const m=D.meta[n];if(m.type!=='הוצאה'||!m.on||isSave(n)||isAcc(n))continue;
+    const act=(a.cats[n]||{}).exp||0,bud=D.bud[n]||0;if(!act&&!bud)continue;
+    (m.group==='משק בית'&&!m.fixed?v:f).push({n,act,bud})}
+  const sum=(l,k)=>l.reduce((s,x)=>s+x[k],0);
+  const acc=Object.values(D.brow||{}).filter(r=>r.acc&&r.type!=='הכנסה').map(r=>{const y=ytd(tr(r.name),mk);return {n:tr(r.name),bal:y.bal,act:y.act,cap:y.acc}}).sort((p,q)=>p.bal-q.bal);
+  return {a,v:v.sort((p,q)=>q.act-p.act||q.bud-p.bud),f:f.sort((p,q)=>q.act-p.act||q.bud-p.bud),acc,vA:sum(v,'act'),vB:sum(v,'bud'),fA:sum(f,'act'),fB:sum(f,'bud')};
+}
+const staleCount=()=>(D.sav||[]).filter(x=>!x.upd||(Date.now()-x.upd.getTime())/864e5>90).length;
+function lrow(n,act,bud,mark){
+  const over=bud>0&&act>bud;
+  return '<div class="lrow click" data-c="'+esc(n)+'" tabindex="0" role="button"><div class="h"><span>'+esc(n)+'</span><span class="'+(over?'neg':'note')+'">'+ils(act)+(bud?' / '+ils(bud):'')+'</span></div>'+trk(pct(act,bud),over?'over':'',bud?mark:null,'t8')+'</div>';
+}
 function vMonth(){
-  const mk=S.mk,a=agg(mk);
+  const mk=S.mk,P=parts(mk),a=P.a,nowMk=mkOf(new Date()),cur=mk===nowMk;
   const i=D.mks.indexOf(mk),prev=i>0?D.mks[i-1]:0,pa=prev?agg(prev):null;
-  const yr=Math.floor(mk/100),others=D.mks.filter(m=>Math.floor(m/100)===yr&&m!==mk).map(agg).filter(x=>x.n);
+  const yr=Math.floor(mk/100),others=D.mks.filter(m=>Math.floor(m/100)===yr&&m!==mk&&m<nowMk).map(agg).filter(x=>x.n);
   const avg=k=>others.length?others.reduce((s,x)=>s+x[k],0)/others.length:null;
-  $('#ttl').innerHTML=esc(mkName(mk))+': '+(a.bal>=0?'נשארו ':'חריגה של ')+ils(Math.abs(a.bal));
-  $('#sub').textContent='';
-  const pc=pace(mk,a);S.paceEl=pc?pc.el:null;
-  let h=SEG('month')+'<div class="mbar"><button class="btn" id="pm" aria-label="חודש קודם"'+(i<=0?' disabled':'')+'>→</button><select id="msel" aria-label="בחירת חודש">'+D.mks.slice().reverse().map(m=>'<option value="'+m+'"'+(m===mk?' selected':'')+'>'+mkName(m)+'</option>').join('')+'</select><button class="btn" id="nm" aria-label="חודש הבא"'+(i>=D.mks.length-1?' disabled':'')+'>←</button></div>';
-  h+='<section class="card" style="padding:0"><button class="k3 click" id="k3" type="button" aria-expanded="'+S.cmp+'" aria-controls="cmp" style="background:none">';
-  h+='<div><div class="l">הכנסות</div><div class="v pos">'+ils(a.inc)+'</div></div>';
-  h+='<div><div class="l">הוצאות</div><div class="v">'+ils(a.exp)+'</div></div>';
-  h+='<div><div class="l">מאזן</div><div class="v'+(a.bal<0?' neg':'')+'">'+ils(a.bal)+'</div></div>';
-  h+='<div class="c">השוואה לחודש הקודם ולממוצע <span class="chev'+(S.cmp?' open':'')+'">▾</span></div></button>';
-  const dc=(cur,base)=>base==null?'<td class="n">-</td>':'<td class="n">'+sgn(cur-base)+'</td>';
-  h+='<div id="cmp" style="padding:0 16px 14px"'+(S.cmp?'':' hidden')+'><table class="cmpt"><thead><tr><th></th><th class="n">מול '+(prev?esc(MN[prev%100-1]):'הקודם')+'</th><th class="n">מול ממוצע '+yr+'</th></tr></thead><tbody>';
-  h+='<tr><td>הכנסות</td>'+dc(a.inc,pa&&pa.inc)+dc(a.inc,avg('inc'))+'</tr>';
-  h+='<tr><td>הוצאות</td>'+dc(a.exp,pa&&pa.exp)+dc(a.exp,avg('exp'))+'</tr>';
-  h+='<tr><td>מאזן</td>'+dc(a.bal,pa&&pa.bal)+dc(a.bal,avg('bal'))+'</tr></tbody></table>';
-  h+='</div>'+(pc?pc.html:'')+'</section>';
-  if(a.miss)h+='<p style="margin:4px 4px 0"><a href="#tx" id="gomiss" class="neg">'+a.miss+' תנועות בלי קטגוריה, לא נספרות. לסיווג ←</a></p>';
-  // expense groups
-  const groups={};
-  for(const n in D.meta){const m=D.meta[n];if(m.type!=='הוצאה'||!m.on)continue;const g=groups[m.group||'ללא קבוצה']||(groups[m.group||'ללא קבוצה']={act:0,bud:0,cats:[]});const act=(a.cats[n]||{}).exp||0,bd=D.bud[n]||0;g.act+=act;g.bud+=bd;if(act||bd)g.cats.push({n,act,bud:bd})}
-  const shown=D.show.filter(g=>groups[g]),rest=Object.keys(groups).filter(g=>!D.show.includes(g)&&(groups[g].act||groups[g].bud));
-  const tb=shown.reduce((s,g)=>s+groups[g].bud,0),ta=shown.reduce((s,g)=>s+groups[g].act,0);
-  h+='<section class="card"><h2>הוצאות מול תקציב</h2><p class="note" style="margin:-4px 0 4px">'+ils(ta)+' מתוך '+ils(tb)+'</p>';
-  const grp=g=>{const x=groups[g];let s='<div class="bar click" data-g="'+esc(g)+'" tabindex="0" role="button" aria-expanded="'+!!S.open[g]+'">'+barInner(g,x.act,x.bud,true)+'</div>';
-    if(S.open[g]){s+='<div class="sub">'+x.cats.sort((p,q)=>q.act-p.act).map(c=>'<div class="bar click" data-c="'+esc(c.n)+'" tabindex="0" role="button">'+(isAcc(c.n)?accInner(c.n,c.act):barInner(c.n,c.act,c.bud))+'</div>').join('')+'</div>'}return s};
-  h+=shown.map(grp).join('');
-  if(rest.length)h+='<h3>קבוצות נוספות</h3>'+rest.map(grp).join('');
+  const now=new Date(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),mark=cur?now.getDate()/dim:null;
+  $('#ttl').textContent='';$('#sub').textContent='';
+  let h=SEG('month')+'<div class="mbar"><button class="ib" id="pm" aria-label="חודש קודם"'+(i<=0?' disabled':'')+'>'+IC.prev+'</button><select id="msel" aria-label="בחירת חודש">'+D.mks.slice().reverse().map(m=>'<option value="'+m+'"'+(m===mk?' selected':'')+'>'+mkName(m)+'</option>').join('')+'</select><button class="ib" id="nm" aria-label="חודש הבא"'+(i>=D.mks.length-1?' disabled':'')+'>'+IC.next+'</button><a class="ib" href="#tx" aria-label="חיפוש תנועות">'+IC.search+'</a></div>';
+  const st=staleCount(),ao=P.acc.filter(x=>x.bal<0).length;
+  let ch='';
+  if(st)ch+='<a class="chip2" href="#savings"><span class="num">'+st+'</span> חשבונות לעדכון</a>';
+  if(ao)ch+='<a class="chip2" href="#budget"><span class="num">'+ao+'</span> מצטברים בחריגה</a>';
+  if(a.miss)ch+='<a class="chip2" href="#tx" id="gomiss"><span class="num">'+a.miss+'</span> ללא קטגוריה</a>';
+  if(ch)h+='<div class="chips">'+ch+'</div>';
+  if(cur){const left=P.vB-P.vA;
+    h+='<section class="card hero"><div class="note">נשאר להוצאות שוטפות</div><div class="row" style="align-items:baseline;gap:10px;margin:2px 0 10px"><span class="big num'+(left<0?' neg':'')+'">'+(left<0?'-':'')+'₪'+nf.format(Math.abs(Math.round(left)))+'</span><span class="note">מתוך '+ils(P.vB)+'</span></div>'+trk(pct(P.vA,P.vB),P.vA>P.vB?'over':'',mark,'t14')+'<div class="row note" style="justify-content:space-between;margin-top:6px"><span>הוצא '+ils(P.vA)+'</span><span>יום <span class="num">'+now.getDate()+'/'+dim+'</span></span></div></section>'}
+  // income | consumption | saving
+  const sp=a.inc>0&&a.sav>0?Math.min(100,a.sav/a.inc*100):0;
+  h+='<section class="card"><button class="k3" id="k3" type="button" aria-expanded="'+S.cmp+'" aria-controls="cmp"><div><div class="l">הכנסות</div><div class="v">'+ils(a.inc)+'</div></div><div><div class="l">צריכה</div><div class="v">'+ils(a.cons)+'</div></div><div><div class="l">חיסכון</div><div class="v '+(a.sav<0?'neg':'pos')+'" style="font-weight:500">'+ils(a.sav)+'</div></div></button>';
+  if(a.inc>0)h+='<div class="split" role="img" aria-label="צריכה '+Math.round(100-sp)+' אחוז, חיסכון '+Math.round(sp)+' אחוז"><i style="width:'+(100-sp).toFixed(1)+'%;background:var(--fill)"></i><i style="width:'+sp.toFixed(1)+'%;background:var(--save)"></i></div><div class="row note" style="justify-content:space-between;margin-top:4px"><span>צריכה <span class="num">'+Math.round(100-sp)+'%</span></span><span>חיסכון <span class="num">'+Math.round(sp)+'%</span></span></div>';
+  const dc=(c,b)=>b==null?'<td class="n">-</td>':'<td class="n">'+sgn(c-b)+'</td>';
+  h+='<div id="cmp"'+(S.cmp?'':' hidden')+'><table class="cmpt"><thead><tr><th></th><th class="n">מול '+(prev?esc(MN[prev%100-1]):'הקודם')+'</th><th class="n">מול ממוצע '+yr+'</th></tr></thead><tbody>';
+  h+='<tr><td>הכנסות</td>'+dc(a.inc,pa&&pa.inc)+dc(a.inc,avg('inc'))+'</tr><tr><td>צריכה</td>'+dc(a.cons,pa&&pa.cons)+dc(a.cons,avg('cons'))+'</tr><tr><td>חיסכון</td>'+dc(a.sav,pa&&pa.sav)+dc(a.sav,avg('sav'))+'</tr></tbody></table>';
+  h+='<div class="kv" style="margin-top:6px"><span>מאזן</span><span class="'+(a.bal<0?'neg':'')+'">'+ils(a.bal)+'</span></div><div class="kv"><span>פנסיה והשתלמות</span>'+ils(a.save)+'</div>'+(a.kas?'<div class="kv"><span>לכספית</span>'+sgn(a.kas)+'</div>':'')+'</div></section>';
+  // everyday
+  const V=P.v,showAll=S.ov.v,list=showAll?V:V.slice(0,4);
+  h+='<section class="card"><div class="hd"><h2>שוטפות</h2>'+(cur?'':'<span class="s">'+ils(P.vA)+' / '+ils(P.vB)+'</span>')+'</div>'+list.map(x=>lrow(x.n,x.act,x.bud,mark)).join('');
+  if(V.length>4)h+='<button class="more" data-ov="v">'+(showAll?'פחות':'עוד <span class="num">&nbsp;'+(V.length-4)+'</span>')+'</button>';
   h+='</section>';
+  // fixed
+  h+='<section class="card"><button class="more" data-ov="f" style="display:block;color:inherit;font-weight:400;padding:0;text-align:start" aria-expanded="'+!!S.ov.f+'"><div class="hd" style="margin-bottom:8px"><h2>קבועות</h2><span class="s">'+ils(P.fA)+' / '+ils(P.fB)+'</span></div>'+trk(pct(P.fA,P.fB),'f2',null,'t8')+'</button>';
+  if(S.ov.f)h+='<div style="margin-top:8px">'+P.f.map(x=>lrow(x.n,x.act,x.bud,null)).join('')+'</div>';
+  h+='</section>';
+  // accumulating
+  if(P.acc.length){h+='<section class="card"><div class="hd" style="margin-bottom:2px"><h2>מצטברים</h2><span class="s">מתחילת השנה</span></div>';
+    h+=P.acc.map(x=>'<div class="kv click" data-c="'+esc(x.n)+'" tabindex="0" role="button"><span>'+esc(x.n)+'</span><span class="'+(x.bal<0?'neg':'note')+'" style="font-weight:500">'+(x.bal<0?sgn(-x.bal):'נשאר '+ils(x.bal))+'</span></div>').join('')+'</section>'}
   // income
   const inc=Object.keys(D.meta).filter(n=>D.meta[n].type==='הכנסה'&&D.meta[n].on).map(n=>({n,act:(a.cats[n]||{}).inc||0,bud:D.bud[n]||0})).filter(x=>x.act||x.bud).sort((p,q)=>q.act-p.act);
-  h+='<section class="card"><h2>הכנסות לפי מקור</h2>'+inc.map(c=>'<div class="bar click" data-c="'+esc(c.n)+'" tabindex="0" role="button">'+barInner(c.n,c.act,c.bud,false,true)+'</div>').join('')+'</section>';
+  const pi=D.plan&&D.plan.inc;
+  h+='<section class="card"><button class="more" data-ov="i" style="display:block;color:inherit;font-weight:400;padding:0;text-align:start" aria-expanded="'+!!S.ov.i+'"><div class="hd" style="margin-bottom:8px"><h2>הכנסות</h2><span class="s">'+ils(a.inc)+(pi?' / '+ils(pi):'')+'</span></div>'+trk(pct(a.inc,pi||a.inc),'save',null,'t8')+'</button>';
+  if(S.ov.i)h+='<div style="margin-top:8px">'+inc.map(x=>'<div class="kv click" data-c="'+esc(x.n)+'" tabindex="0" role="button"><span>'+esc(x.n)+'</span><span>'+ils(x.act)+(x.bud?' <span class="note">/ '+ils(x.bud)+'</span>':'')+'</span></div>').join('')+'</div>';
+  h+='</section>';
   $('#app').innerHTML=h;
   $('#msel').onchange=e=>{S.mk=+e.target.value;S.year=Math.floor(S.mk/100);vMonth()};
   $('#pm').onclick=()=>goMonth(-1);
   $('#nm').onclick=()=>goMonth(1);
-  $('#k3').onclick=()=>{S.cmp=!S.cmp;$('#cmp').hidden=!S.cmp;$('#k3').setAttribute('aria-expanded',S.cmp);$('#k3 .chev').classList.toggle('open',S.cmp)};
+  $('#k3').onclick=()=>{S.cmp=!S.cmp;$('#cmp').hidden=!S.cmp;$('#k3').setAttribute('aria-expanded',S.cmp)};
   const gm=$('#gomiss');if(gm)gm.onclick=()=>{S.f={q:'',src:'',cat:'',miss:true,scope:'month'}};
-  for(const el of document.querySelectorAll('[data-g]')){const f=()=>{const g=el.dataset.g;S.open[g]=!S.open[g];vMonth()};el.onclick=f;el.onkeydown=e=>{if(e.key==='Enter')f()}}
+  for(const b of document.querySelectorAll('[data-ov]'))b.onclick=()=>{const k=b.dataset.ov;S.ov[k]=!S.ov[k];vMonth()};
   for(const el of document.querySelectorAll('[data-c]')){const f=()=>catSheet(el.dataset.c);el.onclick=f;el.onkeydown=e=>{if(e.key==='Enter')f()}}
-}
-function accInner(n,act){
-  const y=ytd(n,S.mk),over=y.bal<0,pct=y.acc>0?Math.min(100,y.act/y.acc*100):(y.act>0?100:0);
-  return '<div class="h"><span class="nm">'+esc(n)+' <span class="chip">מצטבר</span></span><span class="pc'+(over?' neg':'')+'">'+sgn(y.bal)+'</span></div><div class="track"><div class="fill'+(over?' over':'')+'" style="width:'+pct.toFixed(1)+'%"></div></div><div class="vv">מתחילת השנה: '+ils(y.act)+' מתוך '+ils(y.acc)+'</div>';
-}
-function barInner(name,act,bud,isGroup,income){
-  const over=!income&&bud>0&&act>bud,pct=bud>0?Math.min(100,act/bud*100):(act>0?100:0);
-  const big=bud>0&&!income?'<span class="pc num'+(over?' neg':'')+'">'+Math.round(act/bud*100)+'%</span>':'<span class="pc">'+ils(act)+'</span>';
-  let v='';
-  if(bud&&!income)v=ils(act)+' מתוך '+ils(bud)+' · '+(over?'<span class="neg">חריגה '+ils(act-bud)+'</span>':'נשאר '+ils(bud-act));
-  else if(bud&&income)v='צפי '+ils(bud);
-  const mk=S.view==='month'&&S.paceEl!=null&&bud>0&&!income?'<span class="mark" style="inset-inline-start:'+(S.paceEl*100).toFixed(1)+'%" title="היום בחודש"></span>':'';
-  return '<div class="h"><span class="nm">'+esc(name)+(isGroup?' <span class="chev'+(S.open[name]?' open':'')+'">▾</span>':'')+'</span>'+big+'</div><div class="track"><div class="fill'+(over?' over':'')+'" style="width:'+pct.toFixed(1)+'%"></div>'+mk+'</div>'+(v?'<div class="vv">'+v+'</div>':'');
 }
 
 /* swipe between months (month view). RTL: finger left-to-right = next month, right-to-left = previous */
@@ -457,35 +520,67 @@ function barInner(name,act,bud,isGroup,income){
 }
 
 /* ---------- transactions ---------- */
+const today0=()=>{const d=new Date();d.setHours(23,59,59,999);return d};
 function txList(f){
   const q=tr(f.q).toLowerCase();
   return D.rows.filter(r=>(f.scope==='all'||(f.scope==='year'?Math.floor(r.mk/100)===Math.floor(S.mk/100):r.mk===S.mk))&&(!f.src||r.src===f.src)&&(!f.cat||r.cat===f.cat)&&(!f.miss||missing(r))&&(!q||(r.desc+' '+r.note+' '+r.cat).toLowerCase().includes(q))).sort((a,b)=>(b.d||0)-(a.d||0));
 }
 function txRow(r){
-  const k=kind(r.cat),amt=r.inc&&!r.exp?r.inc:-r.exp;
-  return '<div class="tx click" data-i="'+r.i+'" tabindex="0" role="button"><div class="ds">'+esc(r.desc)+'</div><div class="am num'+(amt>0?' pos':'')+'">'+(amt>0?'+':'-')+'₪'+nf.format(Math.abs(amt))+'</div><div class="mt2">'+(r.d?r.d.getDate()+'/'+(r.d.getMonth()+1):'')+' · '+esc(r.src)+' · '+(missing(r)?'<span class="chip miss">ללא קטגוריה</span>':'<span class="chip">'+esc(r.cat)+'</span>')+(k||missing(r)?'':' (לא בחישוב)')+'</div>'+(r.note?'<div class="mt2">'+esc(r.note)+'</div>':'')+'</div>';
+  const k=kind(r.cat),amt=r.inc&&!r.exp?r.inc:-r.exp,fut=r.d&&r.d>today0();
+  return '<div class="tx click'+(fut?' fut':'')+'" data-i="'+r.i+'" tabindex="0" role="button"><div class="ds">'+esc(r.desc)+'</div><div class="am num'+(amt>0?' pos':'')+'">'+(amt>0?'+':'-')+'₪'+nf.format(Math.abs(amt))+'</div><div class="mt2">'+(r.d?r.d.getDate()+'.'+(r.d.getMonth()+1):'')+' · '+esc(r.src)+' · '+(missing(r)?'<span class="chip miss">ללא קטגוריה</span>':'<span class="chip">'+esc(r.cat)+'</span>')+(k||missing(r)?'':' <span class="note">לא בחישוב</span>')+(r.qty>1?' <span class="note">פריסה</span>':'')+'</div>'+(r.note&&r.qty===1?'<div class="mt2">'+esc(r.note)+'</div>':'')+'</div>';
 }
 function bindTx(root){for(const el of root.querySelectorAll('[data-i]')){const f=()=>editTx(D.rows[+el.dataset.i]);el.onclick=f;el.onkeydown=e=>{if(e.key==='Enter')f()}}}
+/* the classification queue: uncategorized rows from the start month on, one at a time */
+function clsQueue(){return D.rows.filter(r=>missing(r)&&r.mk&&(!D.start||r.mk>=D.start)&&!S.skip.has(r.i)).sort((a,b)=>(b.d||0)-(a.d||0))}
+function quickCats(r){const c={},want=r.inc&&!r.exp?'i':'e';for(const x of D.rows){if(x===r||missing(x)||x.src!==r.src||kind(x.cat)!==want)continue;c[x.cat]=(c[x.cat]||0)+1}return Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,4)}
+function clsCard(){
+  const q=clsQueue();if(!q.length)return '';
+  const r=q[0],amt=r.inc&&!r.exp?r.inc:-r.exp,qc=quickCats(r);
+  let h='<section class="card cls" id="cls"><div class="hd"><h2>לסיווג <span class="note num">'+q.length+'</span></h2><button class="btn" id="clskip" style="min-height:40px">דלג</button></div>';
+  h+='<div class="row" style="justify-content:space-between;align-items:baseline"><b style="font-weight:500;font-size:17px">'+esc(r.desc)+'</b><span class="num" style="font-size:20px">'+(amt>0?'+':'-')+'₪'+nf.format(Math.abs(amt))+'</span></div>';
+  h+='<div class="note" style="margin-bottom:10px">'+(r.d?dmy(r.d):'')+' · '+esc(r.src)+'</div>';
+  if(qc.length)h+='<div class="qk">'+qc.map(c=>'<button type="button" data-q="'+esc(c)+'" aria-pressed="false">'+esc(c)+'</button>').join('')+'</div>';
+  h+='<div style="display:grid;gap:6px;margin:10px 0"><label for="clc" class="note">קטגוריה</label><select id="clc"><option value="">בחרי קטגוריה</option>'+D.catNames.map(c=>'<option value="'+esc(tr(c))+'">'+esc(c)+'</option>').join('')+'</select></div>';
+  h+='<div class="tog"><input type="checkbox" id="clr" aria-label="תמיד לסווג כך"><label for="clr">תמיד:</label><input type="text" id="clk" value="'+esc(r.desc)+'" aria-label="מילת מפתח" style="flex:1;min-height:40px"></div>';
+  h+='<div class="row" style="margin-top:8px"><button class="btn pri" id="cls1" style="flex:1">שמירה והבא</button></div><div class="note" id="clst" role="status"></div></section>';
+  return h;
+}
+function bindCls(){
+  const q=clsQueue();if(!q.length||!$('#cls'))return;const r=q[0];
+  const sync=()=>{for(const o of document.querySelectorAll('#cls [data-q]'))o.setAttribute('aria-pressed',String(o.dataset.q===$('#clc').value))};
+  for(const b of document.querySelectorAll('#cls [data-q]'))b.onclick=()=>{$('#clc').value=b.dataset.q;sync()};
+  $('#clc').onchange=sync;
+  $('#clskip').onclick=()=>{S.skip.add(r.i);vTx()};
+  $('#cls1').onclick=async()=>{
+    const cat=$('#clc').value,rule=$('#clr').checked,kw=tr($('#clk').value);
+    if(!cat){$('#clst').textContent='צריך לבחור קטגוריה.';return}
+    if(rule&&!kw){$('#clst').textContent='לכלל סיווג צריך מילת מפתח.';return}
+    const b=findBase(r);if(!b){$('#clst').textContent='לא מצאתי את השורה המקורית ב-Transactions_Base. אפשר לתקן ישירות בגיליון.';return}
+    const btn=$('#cls1');btn.disabled=true;$('#clst').textContent='שומר…';
+    try{await writeTx(b,{cat,note:b.note,rule,kw},{catCh:true,noteCh:false});await load({quiet:true})}
+    catch(e){btn.disabled=false;$('#clst').textContent='לא נשמר: '+errMsg(e)}
+  };
+}
 function vTx(){
   const f=S.f,list=txList(f);
   $('#ttl').textContent='תנועות';
-  $('#sub').innerHTML=(f.scope==='month'?esc(mkName(S.mk)):f.scope==='year'?'כל '+Math.floor(S.mk/100):'כל התקופה')+' · '+list.length+' תנועות';
+  $('#sub').innerHTML=(f.scope==='month'?esc(mkName(S.mk)):f.scope==='year'?'כל '+Math.floor(S.mk/100):'כל התקופה')+' · <span class="num">'+list.length+'</span> תנועות';
   const srcs=[...new Set(D.rows.map(r=>r.src).filter(Boolean))].sort();
-  let h='<section class="card"><div class="filters"><input type="search" id="fq" class="full" placeholder="חיפוש בתיאור, הערה או קטגוריה" value="'+esc(f.q)+'">';
+  let h=clsCard()+'<section class="card"><div class="filters"><input type="search" id="fq" class="full" aria-label="חיפוש" placeholder="חיפוש בתיאור, הערה או קטגוריה" value="'+esc(f.q)+'">';
   h+='<select id="fs" aria-label="תקופה"><option value="month"'+(f.scope==='month'?' selected':'')+'>'+esc(mkName(S.mk))+'</option><option value="year"'+(f.scope==='year'?' selected':'')+'>כל '+Math.floor(S.mk/100)+'</option><option value="all"'+(f.scope==='all'?' selected':'')+'>כל התקופה</option></select>';
   h+='<select id="fp" aria-label="אמצעי תשלום"><option value="">כל אמצעי התשלום</option>'+srcs.map(s=>'<option'+(s===f.src?' selected':'')+'>'+esc(s)+'</option>').join('')+'</select>';
   h+='<select id="fc" class="full" aria-label="קטגוריה"><option value="">כל הקטגוריות</option>'+D.catNames.map(c=>'<option'+(tr(c)===f.cat?' selected':'')+' value="'+esc(tr(c))+'">'+esc(c)+'</option>').join('')+'</select>';
-  h+='<label class="tog full"><input type="checkbox" id="fm"'+(f.miss?' checked':'')+'> רק תנועות בלי קטגוריה</label></div></section>';
-  h+='<section class="card" id="txl" style="padding-block:4px">'+(list.length?list.slice(0,S.limit).map(txRow).join(''):'<p class="note">אין תנועות שמתאימות לסינון.</p>')+(list.length>S.limit?'<button class="btn" id="more" style="margin:12px 0">הצגת עוד '+Math.min(200,list.length-S.limit)+'</button>':'')+'</section>';
+  h+='<label class="tog full"><input type="checkbox" id="fm"'+(f.miss?' checked':'')+'> רק ללא קטגוריה</label></div></section>';
+  h+='<section class="card" id="txl" style="padding-block:4px">'+(list.length?list.slice(0,S.limit).map(txRow).join(''):'<p class="note">אין תנועות.</p>')+(list.length>S.limit?'<button class="btn" id="more" style="margin:12px 0">עוד '+Math.min(200,list.length-S.limit)+'</button>':'')+'</section>';
   $('#app').innerHTML=h;
   const upd=()=>{S.limit=200;vTx()};
-  $('#fq').oninput=e=>{f.q=e.target.value;const l=txList(f);$('#txl').innerHTML=l.slice(0,S.limit).map(txRow).join('')||'<p class="note">אין תנועות שמתאימות לסינון.</p>';bindTx($('#txl'));$('#sub').innerHTML=l.length+' תנועות'};
+  $('#fq').oninput=e=>{f.q=e.target.value;const l=txList(f);$('#txl').innerHTML=l.slice(0,S.limit).map(txRow).join('')||'<p class="note">אין תנועות.</p>';bindTx($('#txl'));$('#sub').innerHTML='<span class="num">'+l.length+'</span> תנועות'};
   $('#fs').onchange=e=>{f.scope=e.target.value;upd()};
   $('#fp').onchange=e=>{f.src=e.target.value;upd()};
   $('#fc').onchange=e=>{f.cat=e.target.value;upd()};
   $('#fm').onchange=e=>{f.miss=e.target.checked;upd()};
   const mo=$('#more');if(mo)mo.onclick=()=>{S.limit+=200;vTx()};
-  bindTx($('#app'));
+  bindTx($('#txl'));bindCls();
 }
 
 /* ---------- dialogs ---------- */
@@ -496,7 +591,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg()});
 
 function catSheet(cat){
   const list=D.rows.filter(r=>r.mk===S.mk&&r.cat===cat).sort((a,b)=>(b.d||0)-(a.d||0));
-  openDlg('<div class="row"><h2 class="sp">'+esc(cat)+' · '+esc(mkName(S.mk))+'</h2><button class="btn" data-close>סגירה</button></div><p class="note">'+list.length+' תנועות</p><div id="cl">'+list.map(txRow).join('')+'</div>');
+  openDlg('<div class="row"><h2 class="sp">'+esc(cat)+' · '+esc(mkName(S.mk))+'</h2><button class="btn" data-close>סגירה</button></div><div id="cl">'+(list.map(txRow).join('')||'<p class="note">אין תנועות.</p>')+'</div>');
   bindTx($('#cl'));
 }
 function findBase(r){
@@ -504,16 +599,24 @@ function findBase(r){
   if(c.length>1&&r.qty===1&&r.d){const s=c.filter(b=>b.d&&b.d.getTime()===r.d.getTime());if(s.length)c=s}
   return c[0]||null;
 }
+/* writes a transaction fix: re-reads the Base row first, then category (H), note (M) and an optional rule */
+async function writeTx(b,v,ch){
+  const cur=(await gv('Transactions_Base!A'+b.row+':M'+b.row))[0]||[];
+  if((cur[1]||'')!==b.desc)throw new Error('השורה בגיליון השתנתה מאז הטעינה. טעני מחדש ונסי שוב.');
+  if(ch.catCh)await uv('Transactions_Base!H'+b.row,[[v.cat]]);
+  if(ch.noteCh)await uv('Transactions_Base!M'+b.row,[[v.note]]);
+  if(v.rule)await av('Rules!A:C',[[v.kw,v.cat,'נוסף מהאפליקציה']]);
+}
 function editTx(r){
   const b=findBase(r);
   const amt=r.inc&&!r.exp?r.inc:-r.exp;
   let h='<div class="row"><h2 class="sp">'+esc(r.desc)+'</h2><button class="btn" data-close>ביטול</button></div>';
-  h+='<p class="note" style="margin:0">'+(r.d?r.d.toLocaleDateString('he-IL'):'')+' · '+esc(r.src)+' · <span class="num">'+(amt>0?'+':'-')+'₪'+nf.format(Math.abs(amt))+'</span>'+(r.qty>1?' · תשלום אחד מתוך '+r.qty:'')+'</p>';
-  if(!b){openDlg(h+'<div class="msg err">לא מצאתי את השורה המקורית ב-Transactions_Base, אז אי אפשר לתקן אותה מכאן. אפשר לתקן ישירות בגיליון.</div><a class="btn" style="display:inline-flex;align-items:center" href="https://docs.google.com/spreadsheets/d/'+SID+'/edit">פתיחת הגיליון</a>');return}
+  h+='<p class="note" style="margin:0">'+(r.d?dmy(r.d):'')+' · '+esc(r.src)+' · <span class="num">'+(amt>0?'+':'-')+'₪'+nf.format(Math.abs(amt))+'</span>'+(r.qty>1?' · פריסה '+r.qty:'')+'</p>';
+  if(!b){openDlg(h+'<div class="msg err">לא מצאתי את השורה המקורית ב-Transactions_Base. אפשר לתקן ישירות בגיליון.</div><a class="btn" style="display:inline-flex;align-items:center" href="https://docs.google.com/spreadsheets/d/'+SID+'/edit">פתיחת הגיליון</a>');return}
   h+='<div class="f"><label for="ec">קטגוריה</label><select id="ec">'+(missing(r)?'<option value="">בחרי קטגוריה</option>':'')+D.catNames.map(c=>'<option value="'+esc(c)+'"'+(tr(c)===r.cat?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div>';
   h+='<div class="f"><label for="en">הערה</label><textarea id="en">'+esc(b.note)+'</textarea></div>';
-  h+='<label class="tog"><input type="checkbox" id="er"> להוסיף לכללי הסיווג</label>';
-  h+='<div class="f" id="erw" hidden><label for="ek">מילת מפתח (תנועות שהתיאור שלהן מכיל אותה יסווגו לקטגוריה שבחרת)</label><input type="text" id="ek" value="'+esc(r.desc)+'"></div>';
+  h+='<label class="tog"><input type="checkbox" id="er"> תמיד</label>';
+  h+='<div class="f" id="erw" hidden><label for="ek">מילת מפתח</label><input type="text" id="ek" value="'+esc(r.desc)+'"></div>';
   h+='<div class="row"><button class="btn pri" id="es">שמירה בגיליון</button><span id="est" class="note" role="status"></span></div>';
   openDlg(h);
   $('#er').onchange=e=>{$('#erw').hidden=!e.target.checked};
@@ -522,23 +625,15 @@ function editTx(r){
     if(rule&&(!kw||!cat)){$('#est').textContent='לכלל סיווג צריך מילת מפתח וקטגוריה.';return}
     const catCh=cat&&tr(cat)!==r.cat,noteCh=note!==b.note;
     if(!catCh&&!noteCh&&!rule){closeDlg();return}
-    const btn=$('#es');btn.disabled=true;$('#est').textContent='בודק את השורה בגיליון…';
-    try{
-      const cur=(await gv('Transactions_Base!A'+b.row+':M'+b.row))[0]||[];
-      if((cur[1]||'')!==b.desc)throw new Error('השורה בגיליון השתנתה מאז הטעינה. טעני מחדש ונסי שוב.');
-      $('#est').textContent='שומר…';
-      if(catCh)await uv('Transactions_Base!H'+b.row,[[cat]]);
-      if(noteCh)await uv('Transactions_Base!M'+b.row,[[note]]);
-      if(rule)await av('Rules!A:C',[[kw,cat,'נוסף מהאפליקציה']]);
-      closeDlg();await load({quiet:true});
-    }catch(e){btn.disabled=false;$('#est').textContent='לא נשמר: '+errMsg(e)}
+    const btn=$('#es');btn.disabled=true;$('#est').textContent='שומר…';
+    try{await writeTx(b,{cat,note,rule,kw},{catCh,noteCh});closeDlg();await load({quiet:true})}
+    catch(e){btn.disabled=false;$('#est').textContent='לא נשמר: '+errMsg(e)}
   };
 }
 
-/* ---------- shared: month/year switch, live calc input ---------- */
-const SEG=v=>'<nav class="seg" aria-label="תצוגה"><a href="#month"'+(v==='month'?' class="on" aria-current="page"':'')+'>חודש</a><a href="#year"'+(v==='year'?' class="on" aria-current="page"':'')+'>שנה</a></nav>';
+/* ---------- shared: live calc input ---------- */
 const isoToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-function moneyInput(id,val,cur){return '<input type="text" id="'+id+'" inputmode="decimal" autocomplete="off" spellcheck="false" enterkeyhint="done" value="'+esc(val)+'" style="direction:ltr;text-align:left;font-size:18px"><div class="calc1" id="'+id+'_c" aria-live="polite"></div>'}
+function moneyInput(id,val){return '<input type="text" id="'+id+'" inputmode="decimal" autocomplete="off" spellcheck="false" enterkeyhint="done" value="'+esc(val)+'" style="direction:ltr;text-align:left;font-size:18px"><div class="calc1" id="'+id+'_c" aria-live="polite"></div>'}
 function bindMoney(id,sym){const inp=$('#'+id),out=$('#'+id+'_c');const f=()=>{const t=calcNorm(inp.value);if(!/[+\-*/(]/.test(t.replace(/^[=-]/,''))){out.textContent='';return}const v=calcEval(t);out.innerHTML=v==null?'':'= '+(sym||'₪')+'<span class="num">'+nf.format(Math.round(v))+'</span>'};inp.oninput=f;f()}
 /* keyboard ✓/Enter: go to the next field, and from the last one to the save button (never saves by itself) */
 function enterNext(inputs,btn){
@@ -556,51 +651,42 @@ function parse2(buds,smart,sav){
   D.plan={inc:sm['סה"כ הכנסות'],exp:sm['סה"כ הוצאות'],bal:sm['מאזן חודשי']};
   const rate={};for(const r of sav.slice(0,4)){if(tr(r[14]))rate[tr(r[14])]=num(r[15])}
   D.rate=rate;
-  D.sav=sav.map((r,i)=>({row:i+2,name:tr(r[0]),type:tr(r[1])||'אחר',prov:tr(r[2]),bal:num(r[3]),cur:tr(r[4])||'ILS',ils:num(r[6]),upd:pd(r[7]),inc:tr(r[11])!=='לא',note:tr(r[12]),liq:tr(r[13])!=='לא'})).filter(x=>x.name);
+  /* empty Include counts as included; empty Liquid counts as NOT liquid */
+  D.sav=sav.map((r,i)=>({row:i+2,name:tr(r[0]),type:tr(r[1])||'אחר',prov:tr(r[2]),bal:num(r[3]),cur:tr(r[4])||'ILS',ils:num(r[6]),upd:pd(r[7]),feeD:num(r[8]),feeB:num(r[9]),inc:tr(r[11])!=='לא',note:tr(r[12]),liq:tr(r[13])==='כן'})).filter(x=>x.name);
 }
 const CURSYM={ILS:'₪',EUR:'€',USD:'$'};
 const fmtCur=(v,c)=>'<span class="num">'+(v<0?'-':'')+(CURSYM[c]||c+' ')+nf.format(Math.abs(Math.round(v)))+'</span>';
 /* accumulating budget lines (Budgets!E = מצטבר): the monthly budget adds up from January; overspend only when the year-to-date actual passes it */
-function ytd(n,mk){const y=Math.floor(mk/100),m=mk%100,r=D.brow[n];if(!r)return null;let act=0;for(let i=1;i<=m;i++){const c=agg(y*100+i).cats[n];if(c)act+=r.type==='הכנסה'?c.inc:c.exp}const acc=r.amt*m;return {act,acc,bal:acc-act,m}}
-const isAcc=n=>!!(D.brow&&D.brow[n]&&D.brow[n].acc);
+function ytd(n,mk){const y=Math.floor(mk/100),m=mk%100,r=D.brow[n];if(!r)return null;let act=0;for(let i=1;i<=m;i++){const k=y*100+i;if(!D.mks.includes(k))continue;const c=agg(k).cats[n];if(c)act+=r.type==='הכנסה'?c.inc:c.exp}const acc=r.amt*m;return {act,acc,bal:acc-act,m}}
+const isAcc=n=>!!(D.brow&&D.brow[tr(n)]&&D.brow[tr(n)].acc);
+/* complete months before the current one, from Settings "Start Date" on */
 function pastMonths(n){const now=mkOf(new Date());return D.mks.filter(m=>m<now).slice(-n)}
 function avgCat(cat,mks,k){if(!mks.length)return 0;let s=0;for(const m of mks){const c=agg(m).cats[cat];if(c)s+=c[k]}return s/mks.length}
 
-/* spending pace for the current month: variable expenses (Is_Fixed_Expense not כן) against their budget */
-function pace(mk){
-  const now=new Date();if(mkOf(now)!==mk)return null;
-  const dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
-  return {el:now.getDate()/dim,html:''};
-}
-
 /* ---------- budget ---------- */
-function accLine(n){const y=ytd(n,mkOf(new Date()));if(!y)return '';return '<span class="chip">מצטבר</span> מתחילת השנה: '+ils(y.act)+' מתוך '+ils(y.acc)+'<br>'}
 function vBudget(){
-  const p=D.plan,m3=pastMonths(3),m12=pastMonths(12);
-  $('#ttl').innerHTML='תקציב: מאזן מתוכנן '+(p.bal!=null?ils(p.bal):'-');
-  $('#sub').textContent='';
-  const ag=mks=>{if(!mks.length)return null;let i=0,e=0;for(const m of mks){const x=agg(m);i+=x.inc;e+=x.exp}return {inc:i/mks.length,exp:e/mks.length}};
-  const a3=ag(m3);
-  let h='<section class="card"><div class="k3" style="padding:4px 0"><div><div class="l">הכנסות</div><div class="v pos">'+(p.inc!=null?ils(p.inc):'-')+'</div></div><div><div class="l">הוצאות</div><div class="v">'+(p.exp!=null?ils(p.exp):'-')+'</div></div><div><div class="l">מאזן</div><div class="v'+(p.bal<0?' neg':'')+'">'+(p.bal!=null?ils(p.bal):'-')+'</div></div></div>';
-  if(a3)h+='<p class="note" style="margin:8px 0 0;text-align:center">בפועל, ממוצע '+m3.length+' חודשים ('+esc(MN[m3[0]%100-1])+' עד '+esc(MN[m3[m3.length-1]%100-1])+'): הכנסות '+ils(a3.inc)+', הוצאות '+ils(a3.exp)+', מאזן <span class="'+(a3.inc-a3.exp<0?'neg':'')+'">'+ils(a3.inc-a3.exp)+'</span></p>';
-  h+='</section>';
-  const isInc=r=>r.type==='הכנסה';
-  const groups=D.bgroups.slice().sort((x,y)=>(x==='הכנסות')-(y==='הכנסות'));
-  for(const g of groups){
-    const rows=Object.values(D.brow).filter(r=>r.group===g&&r.amt);
-    if(!rows.length)continue;
-    const k=rows.length&&isInc(rows[0])?'inc':'exp';
-    const gt=rows.reduce((s,r)=>s+r.amt,0),g3=rows.reduce((s,r)=>s+avgCat(tr(r.name),m3,k),0);
-    h+='<section class="card"><div class="ghd"><b>'+esc(g)+'</b><span>'+ils(gt)+' · בפועל '+ils(g3)+'</span></div>';
-    for(const r of rows.sort((x,y)=>y.amt-x.amt)){
-      const n=tr(r.name),v3=avgCat(n,m3,k),v12=avgCat(n,m12,k),off=k==='exp'?v3>r.amt*1.1&&v3-r.amt>50:v3<r.amt*0.9&&r.amt-v3>50;
-      h+='<div class="brow click" data-b="'+esc(n)+'" tabindex="0" role="button"><span class="nm">'+esc(r.name)+'</span><span class="bv">'+ils(r.amt)+' <span class="chev">✎</span></span><span class="av">'+(r.acc?accLine(n):'')+'ממוצע 3 ח׳: <span class="'+(off?'neg':'')+'">'+ils(v3)+'</span> · 12 ח׳: '+ils(v12)+'</span></div>';
-    }
-    h+='</section>';
-  }
+  const p=D.plan,m3=pastMonths(3);
+  const rows=Object.values(D.brow).filter(r=>r.type!=='הכנסה'&&r.amt);
+  const saveRows=rows.filter(r=>isSave(r.name)),cons=rows.filter(r=>!isSave(r.name));
+  const planSave=saveRows.reduce((s,r)=>s+r.amt,0),planCons=p.exp!=null?p.exp-planSave:cons.reduce((s,r)=>s+r.amt,0);
+  const c3=m3.length?m3.reduce((s,m)=>s+agg(m).cons,0)/m3.length:0;
+  $('#ttl').textContent='תקציב';
+  $('#sub').innerHTML=p.inc!=null?'הכנסות '+ils(p.inc)+' · חיסכון מתוכנן <span class="'+(p.inc-planCons<0?'neg':'pos')+'">'+ils(p.inc-planCons)+'</span>':'';
+  let h='<div class="row" style="justify-content:flex-end;margin-top:4px"><div class="seg" role="group" aria-label="סינון" style="margin:0"><button type="button" data-bf="over" class="'+(S.bf==='over'?'on':'')+'" aria-pressed="'+(S.bf==='over')+'">חורגים</button><button type="button" data-bf="all" class="'+(S.bf==='all'?'on':'')+'" aria-pressed="'+(S.bf==='all')+'">הכל</button></div></div>';
+  h+='<section class="card"><div class="k3" style="cursor:default"><div><div class="l">תכנון צריכה</div><div class="v">'+ils(planCons)+'</div></div><div><div class="l">ממוצע 3 ח׳</div><div class="v">'+ils(c3)+'</div></div><div><div class="l">פער</div><div class="v '+(c3-planCons>0?'neg':'pos')+'">'+sgn(c3-planCons)+'</div></div></div></section>';
+  const L=cons.map(r=>{const n=tr(r.name),v3=avgCat(n,m3,'exp');return {r,n,v3,d:v3-r.amt,off:v3>r.amt*1.1&&v3-r.amt>50}}).sort((a,b)=>b.d-a.d);
+  const shown=S.bf==='over'?L.filter(x=>x.off):L;
+  const mx=Math.max(500,...shown.map(x=>Math.abs(x.d)));
+  const dv=x=>{const w=Math.min(50,Math.abs(x.d)/mx*50).toFixed(1);
+    return '<div class="dv" data-b="'+esc(x.n)+'" tabindex="0" role="button"><span class="nm"><span>'+esc(x.r.name)+'</span><span class="note" style="font-size:14px">'+ils(x.r.amt)+(x.r.acc?' · מצטבר':'')+'</span></span><span class="bz"><span class="c"></span>'+(x.d>=0?'<span class="o" style="left:'+(50-w)+'%;width:'+w+'%"></span>':'<span class="u" style="right:'+(50-w)+'%;width:'+w+'%"></span>')+'</span><span class="v '+(x.off?'neg':'note')+'">'+sgn(x.d)+'</span></div>'};
+  h+='<section class="card"><div class="dvh"><span>סעיף · תקציב</span><span class="mid"><span>מתחת</span><span>מעל</span></span><span style="text-align:left">3 ח׳</span></div>'+(shown.length?shown.map(dv).join(''):'<p class="note">אין חורגים.</p>')+'</section>';
+  if(saveRows.length)h+='<section class="card"><div class="hd"><h2>חיסכון</h2><span class="s">'+ils(planSave)+'</span></div>'+saveRows.map(r=>{const n=tr(r.name),v3=avgCat(n,m3,'exp');return '<div class="kv click" data-b="'+esc(n)+'" tabindex="0" role="button"><span>'+esc(r.name)+'</span><span>'+ils(r.amt)+' <span class="note">· 3 ח׳ '+ils(v3)+'</span></span></div>'}).join('')+'</section>';
+  const nob=Object.keys(D.meta).filter(n=>{const m=D.meta[n];return m.type==='הוצאה'&&m.on&&!D.brow[n]});
+  if(nob.length)h+='<section class="card"><div class="hd"><h2>ללא תקציב</h2></div><div class="row" style="gap:8px">'+nob.map(n=>'<span class="chipb" style="display:inline-flex;align-items:center">'+esc(n)+'</span>').join('')+'</div></section>';
   const zero=Object.values(D.brow).filter(r=>!r.amt);
-  if(zero.length)h+='<button class="btn" id="addb" type="button" style="width:100%;margin:4px 0 12px;min-height:50px;background:var(--card);box-shadow:var(--sh);border:0;color:var(--incink);font-weight:500">+ הוספת סעיף תקציב</button>';
+  if(zero.length)h+='<button class="btn" id="addb" type="button" style="width:100%;margin:4px 0 12px;min-height:50px;background:var(--card);box-shadow:var(--sh);border:0;font-weight:500">+ הוספת סעיף תקציב</button>';
   $('#app').innerHTML=h;
+  for(const b of document.querySelectorAll('[data-bf]'))b.onclick=()=>{S.bf=b.dataset.bf;vBudget()};
   for(const el of document.querySelectorAll('[data-b]')){const f=()=>editBudget(el.dataset.b);el.onclick=f;el.onkeydown=e=>{if(e.key==='Enter')f()}}
   const ab=$('#addb');if(ab)ab.onclick=()=>pickZero(m3);
 }
@@ -611,17 +697,18 @@ function pickZero(m3){
   let h='<div class="row"><h2 class="sp">הוספת סעיף תקציב</h2><button class="btn" data-close>סגירה</button></div>';
   for(const g of groups){h+='<div class="ghd"><b>'+esc(g)+'</b><span></span></div>';
     for(const r of zero.filter(x=>x.group===g)){const v3=avgCat(tr(r.name),m3,r.type==='הכנסה'?'inc':'exp');
-      h+='<div class="brow click" data-z="'+esc(tr(r.name))+'" tabindex="0" role="button"><span class="nm">'+esc(r.name)+'</span><span class="bv chev">+</span><span class="av">ממוצע 3 ח׳: '+ils(v3)+'</span></div>'}}
+      h+='<div class="brow click" data-z="'+esc(tr(r.name))+'" tabindex="0" role="button"><span class="nm">'+esc(r.name)+'</span><span class="bv">+</span><span class="av">3 ח׳ '+ils(v3)+'</span></div>'}}
   openDlg(h);
   for(const el of document.querySelectorAll('[data-z]')){const f=()=>editBudget(el.dataset.z);el.onclick=f;el.onkeydown=e=>{if(e.key==='Enter')f()}}
 }
 function editBudget(n){
   const r=D.brow[n];if(!r)return;
   const m3=pastMonths(3),m12=pastMonths(12),k=r.type==='הכנסה'?'inc':'exp',v3=Math.round(avgCat(n,m3,k)),v12=Math.round(avgCat(n,m12,k));
+  const y=r.acc?ytd(n,mkOf(new Date())):null;
   let h='<div class="row"><h2 class="sp">'+esc(r.name)+'</h2><button class="btn" data-close>ביטול</button></div>';
-  h+='<p class="note" style="margin:0">'+esc(r.group)+' · תקציב נוכחי '+ils(r.amt)+'</p>';
-  h+='<div class="f"><label for="bv">תקציב חודשי חדש</label>'+moneyInput('bv',r.amt?String(r.amt):'')+'</div>';
-  h+='<div class="quick"><button class="btn" type="button" data-q="'+v3+'">ממוצע 3 ח׳: '+ils(v3)+'</button><button class="btn" type="button" data-q="'+v12+'">ממוצע 12 ח׳: '+ils(v12)+'</button></div>';
+  h+='<p class="note" style="margin:0">'+esc(r.group)+' · תקציב '+ils(r.amt)+(y?' · מתחילת השנה '+ils(y.act)+' / '+ils(y.acc):'')+'</p>';
+  h+='<div class="f"><label for="bv">תקציב חודשי</label>'+moneyInput('bv',r.amt?String(r.amt):'')+'</div>';
+  h+='<div class="quick"><button class="btn" type="button" data-q="'+v3+'">3 ח׳: '+ils(v3)+'</button><button class="btn" type="button" data-q="'+v12+'">'+m12.length+' ח׳: '+ils(v12)+'</button></div>';
   if(r.type!=='הכנסה')h+='<label class="tog"><input type="checkbox" id="bacc"'+(r.acc?' checked':'')+'> תקציב מצטבר</label>';
   h+='<div class="row"><button class="btn pri" id="bs">שמירה בגיליון</button><span id="bst" class="note" role="status"></span></div>';
   openDlg(h);bindMoney('bv');enterNext([$('#bv')],$('#bs'));{const f=$('#bv').oninput;$('#bv').oninput=()=>{f();const b=$('#bs');b.dataset.ok='';b.textContent='שמירה בגיליון'}}
@@ -632,60 +719,66 @@ function editBudget(n){
     const val=Math.round(v*100)/100,ab=$('#bacc'),acc=ab?ab.checked:r.acc,accCh=acc!==r.acc;
     if(val===r.amt&&!accCh){closeDlg();return}
     if(val!==r.amt&&bigChange(r.amt,val,'#bs','#bst'))return;
-    const b=$('#bs');b.disabled=true;$('#bst').textContent='בודק את השורה בגיליון…';
+    const b=$('#bs');b.disabled=true;$('#bst').textContent='שומר…';
     try{
       const cur=(await gv('Budgets!A'+r.row+':B'+r.row))[0]||[];
       if(tr(cur[0])!==n)throw new Error('השורה בגיליון השתנתה מאז הטעינה. טעני מחדש ונסי שוב.');
-      $('#bst').textContent='שומר…';
       if(val!==r.amt)await uv('Budgets!B'+r.row,[[val]]);
       if(accCh)await uv('Budgets!E'+r.row,[[acc?'מצטבר':'חודשי']]);
       closeDlg();await load({quiet:true});
     }catch(e){b.disabled=false;$('#bst').textContent='לא נשמר: '+errMsg(e)}
   };
 }
-
 /* a change of more than 40% needs a second tap: catches typos like 260.336 instead of 260,336 */
 function bigChange(oldV,newV,btn,st){
   const b=$(btn);if(b.dataset.ok==='1')return false;
-  if(oldV>0&&Math.abs(newV-oldV)/oldV>0.4){b.dataset.ok='1';b.textContent='כן, לשמור';$(st).innerHTML='<span class="neg">שינוי של '+Math.round((newV-oldV)/oldV*100)+'% (מ-'+ils(oldV)+' ל-'+ils(newV)+'). לבדוק את הסכום וללחוץ שוב לאישור.</span>';return true}
+  if(oldV>0&&Math.abs(newV-oldV)/oldV>0.4){b.dataset.ok='1';b.textContent='כן, לשמור';$(st).innerHTML='<span class="neg">'+ils(oldV)+' ← '+ils(newV)+'</span>';return true}
   return false;
 }
-/* ---------- savings ---------- */
+
+/* ---------- wealth ---------- */
+const TYPECOL=['var(--save)','var(--fill)','var(--fill2)','light-dark(#B9B9BE,#4A4A4F)','light-dark(#7FA7E8,#3D5E94)'];
 function vSav(){
   const L=D.sav||[],inc=L.filter(x=>x.inc),exc=L.filter(x=>!x.inc);
-  const tot=inc.reduce((s,x)=>s+x.ils,0),liq=inc.filter(x=>x.liq).reduce((s,x)=>s+x.ils,0);
-  $('#ttl').innerHTML='חסכונות: '+ils(tot);
-  $('#sub').innerHTML='נזיל '+ils(liq)+' · לא נזיל '+ils(tot-liq);
-  if(!L.length){$('#app').innerHTML='<div class="msg">אין נתונים בטאב Savings_Accounts.</div>';return}
-  const day=864e5,now=Date.now();
-  const row=x=>{const age=x.upd?Math.floor((now-x.upd.getTime())/day):null,old=age==null||age>90;
-    return '<div class="brow click" data-s="'+x.row+'" tabindex="0" role="button"><span class="nm">'+esc(x.name)+'</span><span class="bv">'+ils(x.ils)+'</span><span class="av">'+(x.upd?'<span class="'+(old?'neg':'')+'">עודכן '+x.upd.toLocaleDateString('he-IL')+''+'</span>':'<span class="neg">אין תאריך עדכון</span>')+(x.inc&&!x.liq?' · לא נזיל':'')+'</span></div>'};
-  // emergency fund against the monthly household budget (Budgets, group משק בית, type הוצאה)
+  if(!L.length){$('#ttl').textContent='הון';$('#app').innerHTML='<div class="msg">אין נתונים בטאב Savings_Accounts.</div>';return}
+  const tot=inc.reduce((s,x)=>s+x.ils,0),debt=D.cf.d17||0,net=tot-debt,pen=exc.reduce((s,x)=>s+x.ils,0);
+  const day=864e5,now=Date.now(),isOld=x=>!x.upd||(now-x.upd.getTime())/day>90;
+  const stale=L.filter(isOld).sort((a,b)=>(a.upd||0)-(b.upd||0));
+  $('#ttl').textContent='הון';$('#sub').textContent='';
+  let h='<section class="card"><div class="note">הון נטו</div><div class="num" style="font-size:40px;font-weight:300;line-height:1.15;text-align:right">₪'+nf.format(Math.round(net))+'</div>';
+  if(pen)h+='<div class="row note" style="justify-content:space-between"><span>כולל פנסיה</span>'+ils(net+pen)+'</div>';
+  h+='</section>';
+  if(stale.length)h+='<button class="upd-btn" id="updall"><span>עדכון יתרות</span><span class="num">'+stale.length+'</span></button>';
+  // by type and currency
+  const types=[...new Set(inc.map(x=>x.type))].map(t=>({t,v:inc.filter(x=>x.type===t).reduce((s,x)=>s+x.ils,0)})).sort((a,b)=>a.v-b.v);
+  const curs=['ILS','EUR','USD'].map(c=>({c,v:inc.filter(x=>x.cur===c).reduce((s,x)=>s+x.ils,0)})).filter(x=>x.v);
+  const CC={ILS:'var(--fill)',EUR:'var(--save)',USD:'var(--fill2)'};
+  const pc=v=>tot?v/tot*100:0;
+  h+='<section class="card"><div style="font-weight:500;margin-bottom:8px">לפי סוג</div><div class="segbar">'+types.map((x,i)=>'<i style="width:'+pc(x.v).toFixed(1)+'%;background:'+TYPECOL[i%TYPECOL.length]+'"></i>').join('')+'</div><div class="lg" style="margin-top:6px">'+types.map((x,i)=>'<span><i style="background:'+TYPECOL[i%TYPECOL.length]+'"></i>'+esc(x.t)+' <span class="num">'+Math.round(pc(x.v))+'%</span></span>').join('')+'</div>';
+  h+='<div style="font-weight:500;margin:14px 0 8px">לפי מטבע</div><div class="segbar">'+curs.map(x=>'<i style="width:'+pc(x.v).toFixed(1)+'%;background:'+CC[x.c]+'"></i>').join('')+'</div><div class="lg" style="margin-top:6px">'+curs.map(x=>'<span><i style="background:'+CC[x.c]+'"></i>'+CURSYM[x.c]+' <span class="num">'+Math.round(pc(x.v))+'%</span></span>').join('')+'</div>';
   const emg=inc.filter(x=>x.type==='קרן חירום'),emgT=emg.reduce((s,x)=>s+x.ils,0);
   const hh=Object.values(D.brow).filter(r=>r.group==='משק בית'&&r.type==='הוצאה').reduce((s,r)=>s+r.amt,0);
-  let h='';
-  if(emg.length){
-    h+='<section class="card"><div class="ghd"><b>קרן חירום</b><span>'+ils(emgT)+'</span></div>';
-    h+='<p style="margin:10px 0 2px;font-size:17px">'+(hh?'מספיק ל-<b class="num" style="font-weight:600">'+(emgT/hh).toFixed(1)+'</b> חודשי מחייה':'אין תקציב משק בית לחישוב')+'</p>';
-    h+=emg.map(row).join('')+'</section>';
-  }
-  const order=['השתלמות','השקעות'];
-  const types=[...new Set(inc.filter(x=>x.type!=='קרן חירום').map(x=>x.type))].sort((a,b)=>(order.indexOf(a)+1||9)-(order.indexOf(b)+1||9));
-  for(const t of types){const g=inc.filter(x=>x.type===t).sort((a,b)=>b.ils-a.ils);
-    h+='<section class="card"><div class="ghd"><b>'+esc(t)+'</b><span>'+ils(g.reduce((s,x)=>s+x.ils,0))+'</span></div>'+g.map(row).join('')+'</section>'}
-  if(exc.length)h+='<section class="card" style="opacity:.75"><div class="ghd"><b>לעיון, לא בסה״כ</b><span>'+ils(exc.reduce((s,x)=>s+x.ils,0))+'</span></div>'+exc.map(row).join('')+'</section>';
-  const rs=Object.keys(D.rate).map(c=>(c==='EUR'?'יורו':c==='USD'?'דולר':c)+' ₪'+(D.rate[c]?D.rate[c].toFixed(3):'?')).join(' · ');
-  if(rs)h+='<p class="note" style="margin:8px 4px">'+rs+'</p>';
+  if(emg.length&&hh)h+='<div class="kv" style="margin-top:10px;border-bottom:0"><span style="font-weight:500">קרן חירום</span><span><span class="num" style="font-size:18px">'+(emgT/hh).toFixed(1)+'</span> חודשי מחייה</span></div>';
+  h+='</section>';
+  // accounts
+  const pen12=(D.brow['פנסיה']||{}).amt||0;
+  const fees=L.reduce((s,x)=>s+x.ils*x.feeB/100+(x.type==='פנסיוני'?pen12*12*x.feeD/100:0),0);
+  const row=x=>'<div class="acc click'+(isOld(x)?' old':'')+'" data-s="'+x.row+'" tabindex="0" role="button"><span class="d"></span><span class="nm"><span>'+esc(x.name)+'</span><small class="num" style="text-align:right">'+(x.upd?dmy(x.upd):'אין תאריך')+'</small></span><span class="v">'+ils(x.ils)+'</span></div>';
+  h+='<section class="card"><div class="hd" style="margin-bottom:2px"><h2>חשבונות</h2>'+(fees?'<span class="s">דמי ניהול '+ils(fees)+' לשנה</span>':'')+'</div>'+inc.slice().sort((a,b)=>b.ils-a.ils).map(row).join('');
+  if(debt)h+='<div class="kv" style="min-height:52px;align-items:center"><span>חובות</span><span class="neg num" style="font-size:17px">-₪'+nf.format(Math.round(debt))+'</span></div>';
+  h+=exc.map(row).join('')+'</section>';
+  const rs=Object.keys(D.rate).map(c=>(CURSYM[c]||c)+' ₪'+(D.rate[c]?D.rate[c].toFixed(3):'?')).join(' · ');
+  if(rs)h+='<p class="note num" style="margin:8px 4px;text-align:right">'+rs+'</p>';
   $('#app').innerHTML=h;
+  const ua=$('#updall');if(ua)ua.onclick=()=>editSav(stale[0].row);
   for(const el of document.querySelectorAll('[data-s]')){const f=()=>editSav(+el.dataset.s);el.onclick=f;el.onkeydown=e=>{if(e.key==='Enter')f()}}
 }
 function editSav(rowNo){
   const x=(D.sav||[]).find(s=>s.row===rowNo);if(!x)return;
   const sym=CURSYM[x.cur]||x.cur;
   let h='<div class="row"><h2 class="sp">'+esc(x.name)+'</h2><button class="btn" data-close>ביטול</button></div>';
-  h+='<p class="note" style="margin:0">'+esc(x.prov)+' · '+esc(x.type)+(x.liq?' · נזיל':' · לא נזיל')+'</p><p class="note" style="margin:2px 0 0">יתרה נוכחית '+fmtCur(x.bal,x.cur)+(x.cur!=='ILS'?' ('+ils(x.ils)+')':'')+(x.upd?' · עודכן '+x.upd.toLocaleDateString('he-IL'):'')+'</p>';
-  if(x.note)h+='<p class="note" style="margin:4px 0 0">'+esc(x.note)+'</p>';
-  h+='<div class="f"><label for="sv">יתרה חדשה ('+esc(x.cur==='ILS'?'שקלים':x.cur==='EUR'?'יורו':x.cur==='USD'?'דולר':x.cur)+')</label>'+moneyInput('sv','')+'</div>';
+  h+='<p class="note" style="margin:0">'+esc(x.prov)+' · '+esc(x.type)+'</p><p class="note" style="margin:2px 0 0">'+fmtCur(x.bal,x.cur)+(x.cur!=='ILS'?' · '+ils(x.ils):'')+(x.upd?' · '+dmy(x.upd):'')+'</p>';
+  h+='<div class="f"><label for="sv">יתרה חדשה ('+esc(sym)+')</label>'+moneyInput('sv','')+'</div>';
   h+='<div class="f"><label for="sd">נכון לתאריך</label><input type="date" id="sd" value="'+isoToday()+'" max="'+isoToday()+'"></div>';
   h+='<div class="row"><button class="btn pri" id="ss">שמירה בגיליון</button><span id="sst" class="note" role="status"></span></div>';
   openDlg(h);bindMoney('sv',sym);enterNext([$('#sv')],$('#ss'));$('#sv').focus();{const f=$('#sv').oninput;$('#sv').oninput=()=>{f();const b=$('#ss');b.dataset.ok='';b.textContent='שמירה בגיליון'}}
@@ -695,12 +788,11 @@ function editSav(rowNo){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){$('#sst').textContent='צריך תאריך.';return}
     const val=Math.round(v*100)/100,rate=x.cur==='ILS'?1:(D.rate[x.cur]||0);
     if(bigChange(x.bal,val,'#ss','#sst'))return;
-    const b=$('#ss');b.disabled=true;$('#sst').textContent='בודק את השורה בגיליון…';
+    const b=$('#ss');b.disabled=true;$('#sst').textContent='שומר…';
     const done=[];
     try{
       const cur=(await gv('Savings_Accounts!A'+x.row+':A'+x.row))[0]||[];
       if(tr(cur[0])!==x.name)throw new Error('השורה בגיליון השתנתה מאז הטעינה. טעני מחדש ונסי שוב.');
-      $('#sst').textContent='שומר…';
       await uv('Savings_Accounts!D'+x.row,[[val]]);done.push('יתרה');
       await uf('Savings_Accounts!H'+x.row,[[d]]);done.push('תאריך');
       await av('Savings_History!A:F',[[d,x.name,val,x.cur,rate?Math.round(val*rate):'','אפליקציה']],'USER_ENTERED');done.push('היסטוריה');
@@ -721,42 +813,49 @@ function calcEval(s){
   const add=()=>{let v=mul();while(s[i]==='+'||s[i]==='-'){const o=s[i++],w=mul();v=o==='+'?v+w:v-w}return v};
   try{const v=add();return i===s.length&&isFinite(v)?v:null}catch(e){return null}
 }
-const CF=[['b7','B7','יתרה בעו״ש'],['c7','C7','צפי חיובי אשראי החודש'],['d7','D7','מע״מ לתשלום'],['e7','E7','מקדמת מס הכנסה'],['b10','B10','הכנסה צפויה עד חיוב אשראי'],['c10','C10','הכנסה צפויה עד סוף החודש'],['d14','D14','חוב להחזר מיידי']];
+const CF=[['b7','B7','יתרה בעו״ש'],['b10','B10','הכנסה צפויה'],['c7','C7','חיובי אשראי'],['d14','D14','חוב להחזר מיידי'],['d7','D7','מע״מ'],['e7','E7','מקדמת מס הכנסה'],['c10','C10','הכנסה צפויה']];
+/* the expected expenses mirror the sheet: B14 = rent + pension + accountant + credit (until the charge day), C14 = VAT + advance + national insurance.
+   Lines come from Budgets; any difference from the sheet's total is shown as "אחר" so the timeline always adds up to the sheet. */
+const B14L=['שכירות','פנסיה','רואה חשבון'],C14L=['ביטוח לאומי'];
 function vCash(){
-  const c=D.cf;
+  const c=D.cf,now=new Date(),mo=now.getMonth()+1,eom=new Date(now.getFullYear(),mo,0).getDate();
   const need=Math.max(0,-Math.min(c.b17,c.c17));
-  $('#ttl').innerHTML='תזרים: '+(need?'<span class="neg">להעביר לעו״ש '+ils(need)+'</span>':'אין צורך בהעברה לעו״ש');
-  $('#sub').textContent='חיוב אשראי ב-'+D.credit+' לחודש'+(c.today?' · נכון ל-'+c.today:'');
+  $('#ttl').textContent='תזרים';
+  $('#sub').innerHTML=(need?'<span class="neg">להעביר לעו״ש '+ils(need)+'</span>':'')+(c.today?(need?' · ':'')+'נכון ל-'+esc(c.today):'');
   const raw=k=>D.raw&&D.raw[k]!==''&&D.raw[k]!=null?D.raw[k]:String(c[k]);
   if(!S.cfv||!S.cfDirty){S.cfv={};for(const [k] of CF)S.cfv[k]=raw(k)}
   const isCalc=t=>/[+*/=(]/.test(t)||/\d-\d/.test(t);
-  const fld=k=>{const [,,l]=CF.find(x=>x[0]===k);const rv=S.cfv[k],f=isCalc(calcNorm(rv));
-    return '<div class="fld"><label for="cf_'+k+'">'+l+'<span class="note" id="cn_'+k+'"></span></label><input id="cf_'+k+'" type="text" inputmode="'+(f?'text':'decimal')+'" autocomplete="off" spellcheck="false" enterkeyhint="done"><button type="button" class="fx" data-fx="'+k+'" aria-pressed="'+f+'" aria-label="מקלדת מלאה לנוסחה, '+l+'">fx</button><div class="calc" id="cv_'+k+'" aria-live="polite"></div></div>'};
-  let h='<form id="cff"><section class="card"><h2>יתרה ותשלומים</h2>'+['b7','c7','d7','e7'].map(fld).join('')+'</section>';
-  h+='<section class="card"><h2>הכנסות צפויות</h2>'+['b10','c10'].map(fld).join('')+'</section>';
-  h+='<section class="card"><h2>הוצאות צפויות</h2>';
-  h+='<div class="brow"><span class="nm">צפי הוצאות עד חיוב אשראי</span><span class="bv">'+ils(c.b14)+'</span></div>';
-  h+='<div class="brow"><span class="nm">צפי הוצאות עד סוף החודש</span><span class="bv">'+ils(c.c14)+'</span></div>';
-  h+=fld('d14');
-  h+='<div class="brow"><span class="nm">חובות והלוואות לטווח ארוך</span><span class="bv">'+ils(c.d17)+'</span></div></section>';
-  h+='<div class="row" style="margin:4px 0 12px"><button class="btn pri" id="cfs" type="submit">שמירה וחישוב</button><span id="cft" class="note" role="status">'+(S.cfDirty?'יש שינויים שלא נשמרו':esc(S.cfMsg||''))+'</span></div></form>';
+  const sign=k=>k==='b10'||k==='c10'?'+':k==='b7'?'':'−';
+  const fld=k=>{const [,,l]=CF.find(x=>x[0]===k);const f=isCalc(calcNorm(S.cfv[k]));
+    return '<div class="ev fld"><span class="dot"></span><label class="lb" for="cf_'+k+'">'+(sign(k)?sign(k)+' ':'')+l+'</label><input id="cf_'+k+'" type="text" inputmode="'+(f?'text':'decimal')+'" autocomplete="off" spellcheck="false" enterkeyhint="done"><button type="button" class="fx" data-fx="'+k+'" aria-pressed="'+f+'" aria-label="מקלדת מלאה לחישוב, '+l+'">±</button><div class="calc" id="cv_'+k+'" aria-live="polite"></div></div>'};
+  const line=(l,v,small)=>'<div class="ev"><span class="dot"></span><span class="lb">− '+esc(l)+(small?'<small>'+small+'</small>':'')+'</span><span class="am">'+ils(v)+'</span><span></span></div>';
+  const mx=Math.max(1,Math.abs(c.b7),Math.abs(c.b17),Math.abs(c.c17));
+  const bal=(l,v)=>'<div class="bal'+(v<0?' bad':'')+'"><span class="dot"></span><div class="bx"><div class="h"><span style="font-size:15px">'+l+'</span>'+sgn(v)+'</div><div class="tr"><i style="width:'+pct(Math.abs(v),mx).toFixed(1)+'%"></i></div></div></div>';
+  const bud=n=>(D.brow[n]||{}).amt||0;
+  let h='<div class="res"><div class="it'+(c.b17<0?' bad':'')+'" id="r1"><div class="l">אחרי חיוב אשראי</div><div class="v">'+sgn(c.b17)+'</div></div><div class="it'+(c.c17<0?' bad':'')+'" id="r2"><div class="l">סוף החודש</div><div class="v">'+sgn(c.c17)+'</div></div></div>';
+  h+='<form id="cff"><section class="card tl">';
+  h+='<div class="dt" style="padding-top:2px">היום</div>'+fld('b7')+bal('יתרה',c.b7);
+  h+='<div class="dt">עד <span class="num">'+D.credit+'.'+mo+'</span></div>'+fld('b10')+fld('c7');
+  if(c.b14){let s=0;for(const n of B14L){const v=bud(n);if(v){h+=line(n,v);s+=v}}const oth=c.b14-s-c.c7;if(Math.abs(oth)>1)h+=line('אחר',oth)}
+  h+=fld('d14')+bal('אחרי <span class="num">'+D.credit+'.'+mo+'</span>',c.b17);
+  h+='<div class="dt">עד <span class="num">'+eom+'.'+mo+'</span></div>';
+  {let s=0;for(const n of C14L){const v=bud(n),m=D.meta[n];if(v){h+=line(n,v,m&&m.day?'<span class="num">'+m.day+'.'+mo+'</span>':'');s+=v}}const oth=c.c14-s-c.d7-c.e7;if(Math.abs(oth)>1)h+=line('אחר',oth)}
+  h+=fld('d7')+fld('e7')+fld('c10')+bal('<span class="num">'+eom+'.'+mo+'</span>',c.c17);
+  h+='</section>';
+  if(c.d17)h+='<div class="kv" style="padding:4px"><span class="note">חוב לטווח ארוך</span><span class="note">'+ils(c.d17)+'</span></div>';
+  h+='<div class="row" style="margin:8px 0 12px"><button class="btn pri" id="cfs" type="submit">שמירה וחישוב</button><span id="cft" class="note" role="status">'+(S.cfDirty?'יש שינויים שלא נשמרו':esc(S.cfMsg||''))+'</span></div></form>';
   S.cfMsg='';
-  h+='<section class="card cf-sum" id="cfsum"><div class="l" style="text-align:center;font-weight:500;font-size:15px">יתרה/חריגה</div><div class="cf-res">';
-  const res=(id,l,v)=>'<div class="it '+(v<0?'bad':'good')+'" id="'+id+'"><div class="l">'+l+'</div><div class="v">'+sgn(v)+'</div><div class="w">'+(v<0?'חריגה':'יתרה')+'</div></div>';
-  h+=res('r1','עד חיוב אשראי',c.b17)+res('r2','עד סוף החודש',c.c17);
-  h+='</div>'+(need?'<p class="neg" style="margin:6px 8px 0;font-weight:500">צריך להעביר לעו״ש לפחות '+ils(need)+'</p>':'')+'</section>';
   $('#app').innerHTML=h;
   const show=(k,focused)=>{const inp=$('#cf_'+k),out=$('#cv_'+k),rv=S.cfv[k],t=calcNorm(rv),f=isCalc(t);
-    
-    if(focused){inp.value=rv;const v=f?calcEval(t):null;out.innerHTML=f?(v!=null?'= '+ils(v):(/^=.*[a-z]/i.test(t)?'הסכום יחושב בגיליון אחרי שמירה':'')):'';return}
-    out.textContent='';
+    if(focused){inp.value=rv;const v=f?calcEval(t):null;out.innerHTML=f?(v!=null?'= '+ils(v):''):'';return}
     let v=calcEval(t);if(v==null&&f&&rv===raw(k))v=c[k];
     inp.value=v==null?rv:nf.format(Math.round(v*100)/100);
+    out.innerHTML=f?esc(rv.replace(/^=/,'')):'';
     inp.classList.toggle('neg',v!=null&&v<0);
   };
   for(const [k] of CF){const inp=$('#cf_'+k);show(k,false);
-    inp.onfocus=()=>{document.body.classList.add('editing');show(k,true)};
-    inp.onblur=()=>{document.body.classList.remove('editing');show(k,false)};
+    inp.onfocus=()=>show(k,true);
+    inp.onblur=()=>show(k,false);
     inp.oninput=()=>{S.cfv[k]=inp.value;S.cfDirty=true;$('#cft').textContent='יש שינויים שלא נשמרו';show(k,true)}}
   for(const b of document.querySelectorAll('[data-fx]'))b.onmousedown=e=>e.preventDefault(),b.onclick=()=>{const k=b.dataset.fx,inp=$('#cf_'+k),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);inp.setAttribute('inputmode',on?'text':'decimal');inp.blur();inp.focus()};
   enterNext([...document.querySelectorAll('#cff .fld input')],$('#cfs'));
@@ -770,7 +869,7 @@ function vCash(){
       if(/^-?\d+(\.\d+)?$/.test(s)){todo.push({cell,l,n:Number(s)});continue}
       if(s.charAt(0)==='='&&s.length>1){todo.push({cell,l,f:s});continue}
       if(/^[\d.+\-*/()]+$/.test(s)&&/\d/.test(s)){todo.push({cell,l,f:'='+s});continue}
-      $('#cft').textContent='הערך בשדה "'+l+'" אינו מספר או נוסחה.';return;
+      $('#cft').textContent='הערך בשדה "'+l+'" אינו מספר או חישוב.';return;
     }
     if(!todo.length){$('#cft').textContent='אין שינויים לשמירה.';return}
     const btn=$('#cfs');btn.disabled=true;$('#cft').textContent='שומר בגיליון…';
@@ -779,9 +878,9 @@ function vCash(){
     try{
       for(const t of todo){if(t.f!=null)await uf('Cashflow!'+t.cell,[[t.f]]);else await uv('Cashflow!'+t.cell,[[t.n]]);done.push(t.l)}
       S.cfDirty=false;
-      S.cfMsg='נשמר ב-'+new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'. התוצאות חושבו מחדש בגיליון.';
+      S.cfMsg='נשמר ב-'+new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
       await load({quiet:true,after:()=>{for(const id of ['r1','r2']){const el=$('#'+id);if(el)el.classList.add('flash')}}});
-    }catch(err){btn.disabled=false;const t=todo[done.length];$('#cft').textContent='לא נשמר השדה "'+(t?t.l:'')+'": '+errMsg(err)+(done.length?' שדות שכן נשמרו: '+done.join(', ')+'.':' שום דבר לא נשמר.')}
+    }catch(err){btn.disabled=false;const t=todo[done.length];$('#cft').textContent='לא נשמר השדה "'+(t?t.l:'')+'": '+errMsg(err)+(done.length?' נשמרו: '+done.join(', ')+'.':' שום דבר לא נשמר.')}
   };
 }
 
