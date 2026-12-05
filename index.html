@@ -771,8 +771,11 @@ function vBudget(){
   const mx=Math.max(500,...shown.map(x=>Math.abs(x.d)));
   const dv=x=>{const w=Math.min(50,Math.abs(x.d)/mx*50).toFixed(1);
     return '<div class="dv" data-b="'+esc(x.n)+'" tabindex="0" role="button"><span class="nm"><span>'+esc(x.r.name)+'</span><span class="note" style="font-size:14px">'+ils(x.r.amt)+(x.r.acc?' · מצטבר':'')+'</span></span><span class="bz"><span class="c"></span>'+(x.d>=0?'<span class="o" style="left:'+(50-w)+'%;width:'+w+'%"></span>':'<span class="u" style="right:'+(50-w)+'%;width:'+w+'%"></span>')+'</span><span class="v '+(x.off?'neg':'note')+'">'+sgn(x.d)+'</span></div>'};
-  h+='<section class="card"><div class="dvh"><span>סעיף · תקציב</span><span class="mid"><span>מתחת</span><span>מעל</span></span><span style="text-align:left">3 ח׳</span></div>'+(shown.length?shown.map(dv).join(''):'<p class="note">אין חורגים.</p>')+'</section>';
-  {const A=accList(mkOf(new Date())),As=S.bf==='over'?A.filter(x=>x.bal<0):A;
+  /* "חורגים": a card with nothing over is not shown; "אין חורגים" only when nothing is over anywhere */
+  const A=accList(mkOf(new Date())),As=S.bf==='over'?A.filter(x=>x.bal<0):A;
+  if(shown.length)h+='<section class="card"><div class="dvh"><span>סעיף · תקציב</span><span class="mid"><span>מתחת</span><span>מעל</span></span><span style="text-align:left">3 ח׳</span></div>'+shown.map(dv).join('')+'</section>';
+  else if(!As.length)h+='<section class="card"><p class="note" style="margin:0">אין חורגים.</p></section>';
+  {
    if(As.length)h+='<section class="card"><div class="hd" style="margin-bottom:2px"><h2>מצטברים</h2><span class="s">מתחילת השנה</span></div>'+As.map(x=>'<div class="kv click" data-b="'+esc(x.n)+'" tabindex="0" role="button"><span>'+esc(x.name)+'<br><span class="note" style="font-size:14px">'+ils(x.amt)+'</span></span><span class="'+(x.bal<0?'neg':'note')+'" style="font-weight:500;align-self:center">'+(x.bal<0?sgn(-x.bal):'נשאר '+ils(x.bal))+'</span></div>').join('')+'</section>';}
   if(saveRows.length)h+='<section class="card"><div class="hd"><h2>חיסכון</h2><span class="s">'+ils(planSave)+'</span></div>'+saveRows.map(r=>{const n=tr(r.name),v3=avgCat(n,m3,'exp');return '<div class="kv click" data-b="'+esc(n)+'" tabindex="0" role="button"><span>'+esc(r.name)+'</span><span>'+ils(r.amt)+' <span class="note">· 3 ח׳ '+ils(v3)+'</span></span></div>'}).join('')+'</section>';
   const nob=Object.keys(D.meta).filter(n=>{const m=D.meta[n];return m.type==='הוצאה'&&m.on&&!D.brow[n]});
