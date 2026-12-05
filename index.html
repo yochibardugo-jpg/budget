@@ -131,6 +131,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:15px}
 .trh{font-size:14px;color:var(--mute);padding:6px 0}
 .trd{min-height:52px;border-bottom:1px solid var(--line);cursor:pointer}
 .trd:last-child{border-bottom:0}
+.trd[hidden],.more[hidden]{display:none}
 .trd .nm{display:flex;flex-direction:column;line-height:1.25;font-size:15px}
 .trd .v{text-align:left;font-size:15px}
 .spk{display:flex;align-items:flex-end;gap:2px;height:30px}
@@ -467,19 +468,30 @@ function trendRows(y,k){
 }
 const isOverM=(x,a,k)=>k==='e'&&x.bud>0&&!x.acc&&!isSave(x.n)&&a>x.bud;
 function trendCard(y){
-  const k=S.yk||'e',L=trendRows(y,k),nowMk=mkOf(new Date()),all=S.ov.yt,list=all?L:L.slice(0,10);
+  const k=S.yk||'e',L=trendRows(y,k),nowMk=mkOf(new Date()),all=S.ov.yt,list=L;
   const spk=x=>'<span class="spk" aria-hidden="true">'+x.v.map((a,i)=>{const mk=y*100+i+1,mx=Math.max(1,...x.v);
     if(!a)return '<i class="z"></i>';return '<i class="'+(isOverM(x,a,k)?'over':'')+(mk===nowMk?' cur':'')+'" style="height:'+Math.max(6,a/mx*100).toFixed(0)+'%"></i>'}).join('')+'</span>';
   let h='<section class="card"><div class="hd"><h2>לפי סעיף</h2></div><div class="seg" role="group" aria-label="סוג" style="margin:0 0 6px"><button type="button" data-yk="e" class="'+(k==='e'?'on':'')+'" aria-pressed="'+(k==='e')+'">הוצאות</button><button type="button" data-yk="i" class="'+(k==='i'?'on':'')+'" aria-pressed="'+(k==='i')+'">הכנסות</button></div>';
+  h+='<input type="search" id="tq" aria-label="חיפוש סעיף" placeholder="חיפוש סעיף" autocomplete="off" enterkeyhint="search" value="'+esc(S.yq||'')+'" style="width:100%;margin:0 0 4px">';
   h+='<div class="trh"><span>סעיף · תקציב</span><span>ינו׳ ← דצמ׳</span><span style="text-align:left">ממוצע</span></div>';
   h+=list.map(x=>'<div class="trd" data-t="'+esc(x.n)+'" tabindex="0" role="button"><span class="nm"><span>'+esc(x.n)+'</span>'+(x.bud?'<span class="note" style="font-size:14px">'+ils(x.bud)+(x.acc?' · מצטבר':'')+'</span>':'')+'</span>'+spk(x)+'<span class="v'+(isOverM(x,x.avg,k)?' neg':'')+'">'+ils(x.avg)+'</span></div>').join('')||'<p class="note">אין נתונים.</p>';
+  h+='<p class="note" id="tqe" hidden>אין התאמות.</p>';
   if(L.length>10)h+='<button class="more" data-yt="1">'+(all?'פחות':'עוד&nbsp;<span class="num">'+(L.length-10)+'</span>')+'</button>';
   return h+'</section>';
 }
 function bindTrend(){
   for(const b of document.querySelectorAll('[data-yk]'))b.onclick=()=>{S.yk=b.dataset.yk;S.ov.yt=false;vYear()};
   const m=document.querySelector('[data-yt]');if(m)m.onclick=()=>{S.ov.yt=!S.ov.yt;vYear()};
+  const q=$('#tq');if(q){q.oninput=()=>{S.yq=q.value;applyTq()};q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();q.blur()}}}
+  applyTq();
   for(const el of document.querySelectorAll('[data-t]')){const f=()=>trendSheet(el.dataset.t,S.yk||'e',S.year);el.onclick=f;el.onkeydown=e=>{if(e.key==='Enter')f()}}
+}
+/* search filters the rows in place (no re-render, so the keyboard stays open) */
+function applyTq(){
+  const q=tr(S.yq).toLowerCase(),rows=[...document.querySelectorAll('.trd')];let n=0;
+  rows.forEach((el,i)=>{const hit=!q||el.dataset.t.toLowerCase().includes(q),show=q?hit:(S.ov.yt||i<10);el.hidden=!show;if(show)n++});
+  const m=document.querySelector('[data-yt]');if(m)m.hidden=!!q;
+  const e=$('#tqe');if(e)e.hidden=!(q&&rows.length&&!n);
 }
 function trendSheet(n,k,y){
   const x=trendRows(y,k).find(r=>r.n===n);if(!x)return;
@@ -514,9 +526,11 @@ function parts(mk){
     const act=(a.cats[n]||{}).exp||0,bud=D.bud[n]||0;if(!act&&!bud)continue;
     (m.group==='משק בית'&&!m.fixed?v:f).push({n,act,bud})}
   const sum=(l,k)=>l.reduce((s,x)=>s+x[k],0);
-  const acc=Object.values(D.brow||{}).filter(r=>r.acc&&r.type!=='הכנסה').map(r=>{const y=ytd(tr(r.name),mk);return {n:tr(r.name),bal:y.bal,act:y.act,cap:y.acc}}).sort((p,q)=>p.bal-q.bal);
+  const acc=accList(mk);
   return {a,v:v.sort((p,q)=>q.act-p.act||q.bud-p.bud),f:f.sort((p,q)=>q.act-p.act||q.bud-p.bud),acc,vA:sum(v,'act'),vB:sum(v,'bud'),fA:sum(f,'act'),fB:sum(f,'bud')};
 }
+/* accumulating lines with their balance since January, overspent first */
+function accList(mk){return Object.values(D.brow||{}).filter(r=>r.acc&&r.type!=='הכנסה').map(r=>{const y=ytd(tr(r.name),mk);return {n:tr(r.name),name:r.name,amt:r.amt,bal:y.bal,act:y.act,cap:y.acc}}).sort((p,q)=>p.bal-q.bal)}
 const staleCount=()=>(D.sav||[]).filter(x=>!x.upd||(Date.now()-x.upd.getTime())/864e5>90).length;
 function lrow(n,act,bud,mark){
   const over=bud>0&&act>bud;
@@ -720,7 +734,7 @@ function parse2(buds,smart,sav,hist){
   for(const n in D.hist)D.hist[n].sort((a,b)=>a.d-b.d);
 }
 /* the previous entry before the current balance: change in the account's own currency */
-function prevOf(x){const L=(D.hist[x.name]||[]).filter(e=>!(x.upd&&e.d>=x.upd&&Math.abs(e.bal-x.bal)<0.5));return L.length?L[L.length-1]:null}
+function prevOf(x){const A=D.hist[x.name]||[];const L=x.upd?A.filter(e=>e.d<x.upd):A.slice(0,A.length&&Math.abs(A[A.length-1].bal-x.bal)<0.5?-1:A.length);return L.length?L[L.length-1]:null}
 const gainTxt=x=>{const g=x.bal-x.cost,s=g>0?'+':g<0?'-':'';return s+(CURSYM[x.cur]||'')+nf.format(Math.abs(Math.round(g)))+' · '+s+Math.abs(g/x.cost*100).toFixed(0)+'%'};
 const chgTxt=(x,p)=>{if(!p||!p.bal)return '';const c=(x.bal-p.bal)/p.bal*100;return ' <span class="num '+(c<0?'neg':'pos')+'">'+(c>0?'+':c<0?'-':'')+Math.abs(c).toFixed(1)+'%</span>'};
 const CURSYM={ILS:'₪',EUR:'€',USD:'$'};
@@ -752,12 +766,14 @@ function vBudget(){
   const incH=incR.length?'<section class="card"><div class="hd"><h2>הכנסות</h2><span class="s">'+ils(incR.reduce((s,x)=>s+x.r.amt,0))+' · 3 ח׳ '+ils(incR.reduce((s,x)=>s+x.v3,0))+'</span></div><div class="dvh"><span>סעיף · תקציב</span><span class="mid"><span>מתחת</span><span>מעל</span></span><span style="text-align:left">3 ח׳</span></div>'+incR.map(idv).join('')+'</section>':'';
   let h=incH+'<div class="row" style="justify-content:flex-end;margin-top:4px"><div class="seg" role="group" aria-label="סינון" style="margin:0"><button type="button" data-bf="over" class="'+(S.bf==='over'?'on':'')+'" aria-pressed="'+(S.bf==='over')+'">חורגים</button><button type="button" data-bf="all" class="'+(S.bf==='all'?'on':'')+'" aria-pressed="'+(S.bf==='all')+'">הכל</button></div></div>';
   h+='<section class="card"><div class="k3" style="cursor:default"><div><div class="l">תכנון צריכה</div><div class="v">'+ils(planCons)+'</div></div><div><div class="l">ממוצע 3 ח׳</div><div class="v">'+ils(c3)+'</div></div><div><div class="l">פער</div><div class="v '+(c3-planCons>0?'neg':'pos')+'">'+sgn(c3-planCons)+'</div></div></div></section>';
-  const L=cons.map(r=>{const n=tr(r.name),v3=avgCat(n,m3,'exp');return {r,n,v3,d:v3-r.amt,off:n!=='מע"מ'&&v3>r.amt*1.1&&v3-r.amt>50}}).sort((a,b)=>b.d-a.d);
+  const L=cons.filter(r=>!r.acc).map(r=>{const n=tr(r.name),v3=avgCat(n,m3,'exp');return {r,n,v3,d:v3-r.amt,off:n!=='מע"מ'&&v3>r.amt*1.1&&v3-r.amt>50}}).sort((a,b)=>b.d-a.d);
   const shown=S.bf==='over'?L.filter(x=>x.off):L;
   const mx=Math.max(500,...shown.map(x=>Math.abs(x.d)));
   const dv=x=>{const w=Math.min(50,Math.abs(x.d)/mx*50).toFixed(1);
     return '<div class="dv" data-b="'+esc(x.n)+'" tabindex="0" role="button"><span class="nm"><span>'+esc(x.r.name)+'</span><span class="note" style="font-size:14px">'+ils(x.r.amt)+(x.r.acc?' · מצטבר':'')+'</span></span><span class="bz"><span class="c"></span>'+(x.d>=0?'<span class="o" style="left:'+(50-w)+'%;width:'+w+'%"></span>':'<span class="u" style="right:'+(50-w)+'%;width:'+w+'%"></span>')+'</span><span class="v '+(x.off?'neg':'note')+'">'+sgn(x.d)+'</span></div>'};
   h+='<section class="card"><div class="dvh"><span>סעיף · תקציב</span><span class="mid"><span>מתחת</span><span>מעל</span></span><span style="text-align:left">3 ח׳</span></div>'+(shown.length?shown.map(dv).join(''):'<p class="note">אין חורגים.</p>')+'</section>';
+  {const A=accList(mkOf(new Date())),As=S.bf==='over'?A.filter(x=>x.bal<0):A;
+   if(As.length)h+='<section class="card"><div class="hd" style="margin-bottom:2px"><h2>מצטברים</h2><span class="s">מתחילת השנה</span></div>'+As.map(x=>'<div class="kv click" data-b="'+esc(x.n)+'" tabindex="0" role="button"><span>'+esc(x.name)+'<br><span class="note" style="font-size:14px">'+ils(x.amt)+'</span></span><span class="'+(x.bal<0?'neg':'note')+'" style="font-weight:500;align-self:center">'+(x.bal<0?sgn(-x.bal):'נשאר '+ils(x.bal))+'</span></div>').join('')+'</section>';}
   if(saveRows.length)h+='<section class="card"><div class="hd"><h2>חיסכון</h2><span class="s">'+ils(planSave)+'</span></div>'+saveRows.map(r=>{const n=tr(r.name),v3=avgCat(n,m3,'exp');return '<div class="kv click" data-b="'+esc(n)+'" tabindex="0" role="button"><span>'+esc(r.name)+'</span><span>'+ils(r.amt)+' <span class="note">· 3 ח׳ '+ils(v3)+'</span></span></div>'}).join('')+'</section>';
   const nob=Object.keys(D.meta).filter(n=>{const m=D.meta[n];return m.type==='הוצאה'&&m.on&&!D.brow[n]});
   if(nob.length)h+='<section class="card"><div class="hd"><h2>ללא תקציב</h2></div><div class="row" style="gap:8px">'+nob.map(n=>'<span class="chipb" style="display:inline-flex;align-items:center">'+esc(n)+'</span>').join('')+'</div></section>';
@@ -858,30 +874,35 @@ function editSav(rowNo){
   h+='<p class="note" style="margin:0">'+esc(x.prov)+' · '+esc(x.type)+'</p><p class="note" style="margin:2px 0 0">'+fmtCur(x.bal,x.cur)+(x.cur!=='ILS'?' · '+ils(x.ils):'')+(x.upd?' · '+dmy(x.upd):'')+'</p>';
   if(x.cost>0)h+='<p class="note" style="margin:2px 0 0">עלות '+fmtCur(x.cost,x.cur)+' · <span class="num '+(x.bal-x.cost<0?'neg':'pos')+'">'+gainTxt(x)+'</span></p>';
   const H=(D.hist[x.name]||[]).slice().reverse().slice(0,8);
-  if(H.length)h+='<table class="cmpt"><tbody>'+H.map((e,i)=>{const p=H[i+1];const c=p&&p.bal?(e.bal-p.bal)/p.bal*100:null;return '<tr><td class="num" style="text-align:right">'+dmy(e.d)+'</td><td class="n">'+fmtCur(e.bal,x.cur)+'</td><td class="n">'+(c==null?'':'<span class="num '+(c<0?'neg':'pos')+'">'+(c>0?'+':c<0?'-':'')+Math.abs(c).toFixed(1)+'%</span>')+'</td></tr>'}).join('')+'</tbody></table>';
+  if(H.length)h+='<table class="cmpt"><tbody>'+H.map((e,i)=>{const p=H.slice(i+1).find(z=>z.d<e.d);const c=p&&p.bal?(e.bal-p.bal)/p.bal*100:null;return '<tr><td class="num" style="text-align:right">'+dmy(e.d)+'</td><td class="n">'+fmtCur(e.bal,x.cur)+'</td><td class="n">'+(c==null?'':'<span class="num '+(c<0?'neg':'pos')+'">'+(c>0?'+':c<0?'-':'')+Math.abs(c).toFixed(1)+'%</span>')+'</td></tr>'}).join('')+'</tbody></table>';
   h+='<div class="f"><label for="sv">יתרה חדשה ('+esc(sym)+')</label>'+moneyInput('sv','')+'</div>';
   h+='<div class="f"><label for="sc">עלות רכישה ('+esc(sym)+')</label>'+moneyInput('sc',x.cost>0?String(x.cost):'')+'</div>';
   h+='<div class="f"><label for="sd">נכון לתאריך</label><input type="date" id="sd" value="'+isoToday()+'" max="'+isoToday()+'"></div>';
   h+='<div class="row"><button class="btn pri" id="ss">שמירה בגיליון</button><span id="sst" class="note" role="status"></span></div>';
   openDlg(h);bindMoney('sv',sym);bindMoney('sc',sym);enterNext([$('#sv'),$('#sc')],$('#ss'));$('#sv').focus();{const f=$('#sv').oninput;$('#sv').oninput=()=>{f();const b=$('#ss');b.dataset.ok='';b.textContent='שמירה בגיליון'}}
   $('#ss').onclick=async()=>{
-    const v=readMoney('sv'),d=$('#sd').value,cv=readMoney('sc'),cost=cv==null?null:Math.round(cv*100)/100,costCh=cost!=null&&cost>=0&&cost!==x.cost;
-    if(v==null&&!costCh){$('#sst').textContent='צריך יתרה: מספר או חישוב.';return}
+    const v=readMoney('sv'),d=$('#sd').value,cv=readMoney('sc'),cost=cv==null?null:Math.round(cv*100)/100;
+    if(cv!=null&&cv<0){$('#sst').textContent='צריך עלות: מספר חיובי.';return}
+    const costCh=cost!=null&&cost!==x.cost,costDel=cost==null&&tr($('#sc').value)===''&&x.cost>0;
+    if(v==null&&!costCh&&!costDel){$('#sst').textContent='צריך יתרה: מספר או חישוב.';return}
     if(v!=null&&v<0){$('#sst').textContent='צריך יתרה: מספר או חישוב.';return}
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){$('#sst').textContent='צריך תאריך.';return}
     const val=v==null?null:Math.round(v*100)/100,rate=x.cur==='ILS'?1:(D.rate[x.cur]||0);
+    const dd=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)),back=!!(x.upd&&dd<x.upd);
     if(val!=null&&bigChange(x.bal,val,'#ss','#sst'))return;
     const b=$('#ss');b.disabled=true;$('#sst').textContent='שומר…';
     const done=[];
     try{
       const cur=(await gv('Savings_Accounts!A'+x.row+':A'+x.row))[0]||[];
       if(tr(cur[0])!==x.name)throw new Error('השורה בגיליון השתנתה מאז הטעינה. טעני מחדש ונסי שוב.');
-      if(val!=null){
+      if(val!=null&&back){
+        await av('Savings_History!A:F',[[d,x.name,val,x.cur,x.cur==='ILS'?val:'','אפליקציה']],'USER_ENTERED');done.push('היסטוריה');
+      }else if(val!=null){
         await uv('Savings_Accounts!D'+x.row,[[val]]);done.push('יתרה');
         await uf('Savings_Accounts!H'+x.row,[[d]]);done.push('תאריך');
         await av('Savings_History!A:F',[[d,x.name,val,x.cur,rate?Math.round(val*rate):'','אפליקציה']],'USER_ENTERED');done.push('היסטוריה');
       }
-      if(costCh){await uv('Savings_Accounts!Q'+x.row,[[cost]]);done.push('עלות')}
+      if(costCh||costDel){await uv('Savings_Accounts!Q'+x.row,[[costDel?'':cost]]);done.push('עלות')}
       closeDlg();await load({quiet:true});
     }catch(e){b.disabled=false;$('#sst').textContent='לא נשמר: '+errMsg(e)+(done.length?' נשמרו: '+done.join(', ')+'.':' שום דבר לא נשמר.')}
   };
