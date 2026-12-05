@@ -283,7 +283,7 @@ async function load(o){
   if(!o.quiet){$('#ttl').textContent='טוען נתונים מהגיליון…';$('#sub').textContent='';$('#app').innerHTML='<div class="msg">קורא תנועות, תקציב ותזרים…</div>'}
   else $('#m2').textContent='מרענן מהגיליון…';
   try{
-    const [cats,fin,base,grps,buds,cf,set,smart,sav]=await bg(['Categories!A2:L','Transactions_Final!A2:L','Transactions_Base!A2:M','Category_Groups!A2:B','Budgets!A2:D','Cashflow!A1:F17','Settings!A2:B13','Smart_Budget!B3:C40','Savings_Accounts!A2:P']);
+    const [cats,fin,base,grps,buds,cf,set,smart,sav]=await bg(['Categories!A2:L','Transactions_Final!A2:L','Transactions_Base!A2:M','Category_Groups!A2:B','Budgets!A2:E','Cashflow!A1:F17','Settings!A2:B13','Smart_Budget!B3:C40','Savings_Accounts!A2:P']);
     parse(cats,fin,base,grps,buds,cf,set);parse2(buds,smart,sav);
     try{D.raw=await cfRaw()}catch(e){D.raw=null}
     render();
@@ -419,7 +419,7 @@ function vMonth(){
   const tb=shown.reduce((s,g)=>s+groups[g].bud,0),ta=shown.reduce((s,g)=>s+groups[g].act,0);
   h+='<section class="card"><h2>הוצאות מול תקציב</h2><p class="note" style="margin:-4px 0 4px">'+ils(ta)+' מתוך '+ils(tb)+'</p>';
   const grp=g=>{const x=groups[g];let s='<div class="bar click" data-g="'+esc(g)+'" tabindex="0" role="button" aria-expanded="'+!!S.open[g]+'">'+barInner(g,x.act,x.bud,true)+'</div>';
-    if(S.open[g]){s+='<div class="sub">'+x.cats.sort((p,q)=>q.act-p.act).map(c=>'<div class="bar click" data-c="'+esc(c.n)+'" tabindex="0" role="button">'+barInner(c.n,c.act,c.bud)+'</div>').join('')+'</div>'}return s};
+    if(S.open[g]){s+='<div class="sub">'+x.cats.sort((p,q)=>q.act-p.act).map(c=>'<div class="bar click" data-c="'+esc(c.n)+'" tabindex="0" role="button">'+(isAcc(c.n)?accInner(c.n,c.act):barInner(c.n,c.act,c.bud))+'</div>').join('')+'</div>'}return s};
   h+=shown.map(grp).join('');
   if(rest.length)h+='<h3>קבוצות נוספות</h3>'+rest.map(grp).join('');
   h+='</section>';
@@ -434,6 +434,10 @@ function vMonth(){
   const gm=$('#gomiss');if(gm)gm.onclick=()=>{S.f={q:'',src:'',cat:'',miss:true,scope:'month'}};
   for(const el of document.querySelectorAll('[data-g]')){const f=()=>{const g=el.dataset.g;S.open[g]=!S.open[g];vMonth()};el.onclick=f;el.onkeydown=e=>{if(e.key==='Enter')f()}}
   for(const el of document.querySelectorAll('[data-c]')){const f=()=>catSheet(el.dataset.c);el.onclick=f;el.onkeydown=e=>{if(e.key==='Enter')f()}}
+}
+function accInner(n,act){
+  const y=ytd(n,S.mk),over=y.bal<0,pct=y.acc>0?Math.min(100,y.act/y.acc*100):(y.act>0?100:0);
+  return '<div class="h"><span class="nm">'+esc(n)+' <span class="chip">מצטבר</span></span><span class="pc'+(over?' neg':'')+'">'+sgn(y.bal)+'</span></div><div class="track"><div class="fill'+(over?' over':'')+'" style="width:'+pct.toFixed(1)+'%"></div></div><div class="vv">'+(over?'<span class="neg">חריגה מתחילת השנה</span>':'נשאר מתחילת השנה')+' · הוצאות '+ils(y.act)+' מתוך '+ils(y.acc)+' שנצברו ('+y.m+' חודשים). החודש: '+ils(act)+'</div>';
 }
 function barInner(name,act,bud,isGroup,income){
   const over=!income&&bud>0&&act>bud,pct=bud>0?Math.min(100,act/bud*100):(act>0?100:0);
@@ -548,7 +552,7 @@ function readMoney(id){const t=calcNorm($('#'+id).value);if(t==='')return null;r
 /* ---------- budget and savings data ---------- */
 function parse2(buds,smart,sav){
   D.brow={};D.bgroups=[];
-  buds.forEach((r,i)=>{const n=tr(r[0]);if(!n)return;D.brow[n]={row:i+2,name:r[0],amt:num(r[1]),group:tr(r[2])||'ללא קבוצה',type:tr(r[3])};if(!D.bgroups.includes(D.brow[n].group))D.bgroups.push(D.brow[n].group)});
+  buds.forEach((r,i)=>{const n=tr(r[0]);if(!n)return;D.brow[n]={row:i+2,name:r[0],amt:num(r[1]),group:tr(r[2])||'ללא קבוצה',type:tr(r[3]),acc:tr(r[4])==='מצטבר'};if(!D.bgroups.includes(D.brow[n].group))D.bgroups.push(D.brow[n].group)});
   const sm={};for(const r of smart){const k=tr(r[0]);if(k&&r[1]!=null&&r[1]!=='')sm[k]=num(r[1])}
   D.plan={inc:sm['סה"כ הכנסות'],exp:sm['סה"כ הוצאות'],bal:sm['מאזן חודשי']};
   const rate={};for(const r of sav.slice(0,4)){if(tr(r[14]))rate[tr(r[14])]=num(r[15])}
@@ -557,6 +561,9 @@ function parse2(buds,smart,sav){
 }
 const CURSYM={ILS:'₪',EUR:'€',USD:'$'};
 const fmtCur=(v,c)=>'<span class="num">'+(v<0?'-':'')+(CURSYM[c]||c+' ')+nf.format(Math.abs(Math.round(v)))+'</span>';
+/* accumulating budget lines (Budgets!E = מצטבר): the monthly budget adds up from January; overspend only when the year-to-date actual passes it */
+function ytd(n,mk){const y=Math.floor(mk/100),m=mk%100,r=D.brow[n];if(!r)return null;let act=0;for(let i=1;i<=m;i++){const c=agg(y*100+i).cats[n];if(c)act+=r.type==='הכנסה'?c.inc:c.exp}const acc=r.amt*m;return {act,acc,bal:acc-act,m}}
+const isAcc=n=>!!(D.brow&&D.brow[n]&&D.brow[n].acc);
 function pastMonths(n){const now=mkOf(new Date());return D.mks.filter(m=>m<now).slice(-n)}
 function avgCat(cat,mks,k){if(!mks.length)return 0;let s=0;for(const m of mks){const c=agg(m).cats[cat];if(c)s+=c[k]}return s/mks.length}
 
@@ -565,16 +572,17 @@ function pace(mk,a){
   const now=new Date();if(mkOf(now)!==mk)return null;
   const dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),day=now.getDate(),el=day/dim;
   let vb=0,va=0;
-  for(const n in D.meta){const m=D.meta[n];if(m.type!=='הוצאה'||!m.on||m.fixed)continue;vb+=D.bud[n]||0;va+=(a.cats[n]||{}).exp||0}
+  for(const n in D.meta){const m=D.meta[n];if(m.type!=='הוצאה'||!m.on||m.fixed||m.group!=='משק בית'||!(D.bud[n]>0)||isAcc(n))continue;vb+=D.bud[n];va+=(a.cats[n]||{}).exp||0}
   if(!vb)return null;
   const used=va/vb,st=used>el+0.1?'<span class="neg">מהר מהקצב</span>':used<el-0.1?'<span class="pos">מתחת לקצב</span>':'בקצב';
-  let h='<div class="pace"><b>קצב הוצאות משתנות: '+st+'</b><br>נוצלו '+Math.round(used*100)+'% מהתקציב ('+ils(va)+' מתוך '+ils(vb)+'), עברו '+Math.round(el*100)+'% מהחודש.';
+  let h='<div class="pace"><b>קצב הוצאות משק בית: '+st+'</b><br>נוצלו '+Math.round(used*100)+'% מהתקציב ('+ils(va)+' מתוך '+ils(vb)+'), עברו '+Math.round(el*100)+'% מהחודש.';
   if(day>=7)h+=' בקצב הזה: '+ils(va/el)+' עד סוף החודש.';
-  h+='<br><span class="note">הקו האפור בפסים מסמן את היום בחודש. הוצאות קבועות (שכירות וכו׳) לא בחישוב הקצב.</span></div>';
+  h+='<br><span class="note">הקו האפור בפסים מסמן את היום בחודש. הקצב מחושב רק על הוצאות משתנות של משק בית שיש להן תקציב.</span></div>';
   return {el,html:h};
 }
 
 /* ---------- budget ---------- */
+function accLine(n){const y=ytd(n,mkOf(new Date()));if(!y)return '';return '<span class="chip">מצטבר</span> מתחילת השנה: '+ils(y.act)+' מתוך '+ils(y.acc)+' · <span class="'+(y.bal<0?'neg':'pos')+'">'+(y.bal<0?'חריגה ':'נשאר ')+ils(Math.abs(y.bal))+'</span><br>'}
 function vBudget(){
   const p=D.plan,m3=pastMonths(3),m12=pastMonths(12);
   $('#ttl').innerHTML='תקציב: מאזן מתוכנן '+(p.bal!=null?ils(p.bal):'-');
@@ -594,16 +602,12 @@ function vBudget(){
     h+='<section class="card"><div class="ghd"><b>'+esc(g)+'</b><span>'+ils(gt)+' · בפועל '+ils(g3)+'</span></div>';
     for(const r of rows.sort((x,y)=>y.amt-x.amt)){
       const n=tr(r.name),v3=avgCat(n,m3,k),v12=avgCat(n,m12,k),off=k==='exp'?v3>r.amt*1.1&&v3-r.amt>50:v3<r.amt*0.9&&r.amt-v3>50;
-      h+='<div class="brow click" data-b="'+esc(n)+'" tabindex="0" role="button"><span class="nm">'+esc(r.name)+'</span><span class="bv">'+ils(r.amt)+' <span class="chev">✎</span></span><span class="av">ממוצע 3 ח׳: <span class="'+(off?'neg':'')+'">'+ils(v3)+'</span> · 12 ח׳: '+ils(v12)+'</span></div>';
+      h+='<div class="brow click" data-b="'+esc(n)+'" tabindex="0" role="button"><span class="nm">'+esc(r.name)+'</span><span class="bv">'+ils(r.amt)+' <span class="chev">✎</span></span><span class="av">'+(r.acc?accLine(n):'')+'ממוצע 3 ח׳: <span class="'+(off?'neg':'')+'">'+ils(v3)+'</span> · 12 ח׳: '+ils(v12)+'</span></div>';
     }
     h+='</section>';
   }
   const zero=Object.values(D.brow).filter(r=>!r.amt);
   if(zero.length)h+='<button class="btn" id="addb" type="button" style="width:100%;margin:4px 0 12px;min-height:50px;background:var(--card);box-shadow:var(--sh);border:0;color:var(--incink);font-weight:500">+ הוספת סעיף תקציב</button>';
-  const nob=Object.keys(D.meta).filter(n=>{const m=D.meta[n];return m.on&&m.type==='הוצאה'&&!D.brow[n]}).map(n=>({n,v3:avgCat(n,m3,'exp'),v12:avgCat(n,m12,'exp')})).filter(x=>x.v3||x.v12).sort((x,y)=>y.v3-x.v3);
-  if(nob.length){h+='<section class="card"><div class="ghd"><b>הוצאות בלי שורה ב-Budgets</b><span>'+ils(nob.reduce((s,x)=>s+x.v3,0))+' בממוצע</span></div>';
-    for(const x of nob)h+='<div class="brow"><span class="nm">'+esc(x.n)+'</span><span class="bv note">אין תקציב</span><span class="av">ממוצע 3 ח׳: '+ils(x.v3)+' · 12 ח׳: '+ils(x.v12)+'</span></div>';
-    h+='<p class="note">כדי לתקצב אותן צריך להוסיף שורה בטאב Budgets (וגם ב-Smart_Budget אם רוצים שיופיעו שם).</p></section>'}
   $('#app').innerHTML=h;
   for(const el of document.querySelectorAll('[data-b]')){const f=()=>editBudget(el.dataset.b);el.onclick=f;el.onkeydown=e=>{if(e.key==='Enter')f()}}
   const ab=$('#addb');if(ab)ab.onclick=()=>pickZero(m3);
@@ -626,22 +630,24 @@ function editBudget(n){
   h+='<p class="note" style="margin:0">'+esc(r.group)+' · תקציב נוכחי '+ils(r.amt)+'</p>';
   h+='<div class="f"><label for="bv">תקציב חודשי חדש</label>'+moneyInput('bv',r.amt?String(r.amt):'')+'</div>';
   h+='<div class="quick"><button class="btn" type="button" data-q="'+v3+'">ממוצע 3 ח׳: '+ils(v3)+'</button><button class="btn" type="button" data-q="'+v12+'">ממוצע 12 ח׳: '+ils(v12)+'</button></div>';
-  h+='<p class="note">נכתב ל-Budgets!B'+r.row+'. משפיע גם על Smart_Budget ועל התזרים, שמושכים מ-Budgets.</p>';
+  if(r.type!=='הכנסה')h+='<label class="tog"><input type="checkbox" id="bacc"'+(r.acc?' checked':'')+'> תקציב מצטבר: הוצאה שמגיעה פעם בכמה חודשים, נבדקת מתחילת השנה</label>';
+  h+='<p class="note">נכתב ל-Budgets שורה '+r.row+'. משפיע גם על Smart_Budget ועל התזרים, שמושכים מ-Budgets.</p>';
   h+='<div class="row"><button class="btn pri" id="bs">שמירה בגיליון</button><span id="bst" class="note" role="status"></span></div>';
   openDlg(h);bindMoney('bv');enterNext([$('#bv')],$('#bs'));{const f=$('#bv').oninput;$('#bv').oninput=()=>{f();const b=$('#bs');b.dataset.ok='';b.textContent='שמירה בגיליון'}}
   for(const q of document.querySelectorAll('[data-q]'))q.onclick=()=>{$('#bv').value=q.dataset.q;$('#bv').oninput()};
   $('#bs').onclick=async()=>{
     const v=readMoney('bv');
     if(v==null||v<0){$('#bst').textContent='צריך מספר חיובי או חישוב.';return}
-    const val=Math.round(v*100)/100;
-    if(val===r.amt){closeDlg();return}
-    if(bigChange(r.amt,val,'#bs','#bst'))return;
+    const val=Math.round(v*100)/100,ab=$('#bacc'),acc=ab?ab.checked:r.acc,accCh=acc!==r.acc;
+    if(val===r.amt&&!accCh){closeDlg();return}
+    if(val!==r.amt&&bigChange(r.amt,val,'#bs','#bst'))return;
     const b=$('#bs');b.disabled=true;$('#bst').textContent='בודק את השורה בגיליון…';
     try{
       const cur=(await gv('Budgets!A'+r.row+':B'+r.row))[0]||[];
       if(tr(cur[0])!==n)throw new Error('השורה בגיליון השתנתה מאז הטעינה. טעני מחדש ונסי שוב.');
       $('#bst').textContent='שומר…';
-      await uv('Budgets!B'+r.row,[[val]]);
+      if(val!==r.amt)await uv('Budgets!B'+r.row,[[val]]);
+      if(accCh)await uv('Budgets!E'+r.row,[[acc?'מצטבר':'חודשי']]);
       closeDlg();await load({quiet:true});
     }catch(e){b.disabled=false;$('#bst').textContent='לא נשמר: '+errMsg(e)}
   };
