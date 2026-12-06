@@ -554,13 +554,13 @@ function vMonth(){
   if(cur){const left=P.vB-P.vA;
     h+='<section class="card hero"><div class="note">נשאר להוצאות שוטפות</div><div class="row" style="align-items:baseline;gap:10px;margin:2px 0 10px"><span class="big num'+(left<0?' neg':'')+'">'+(left<0?'-':'')+'₪'+nf.format(Math.abs(Math.round(left)))+'</span><span class="note">מתוך '+ils(P.vB)+'</span></div>'+trk(pct(P.vA,P.vB),P.vA>P.vB?'over':'',mark,'t14')+'<div class="row note" style="justify-content:space-between;margin-top:6px"><span>הוצא '+ils(P.vA)+'</span><span>יום <span class="num">'+now.getDate()+'/'+dim+'</span></span></div></section>'}
   // income | consumption | saving
-  const sp=a.inc>0&&a.sav>0?Math.min(100,a.sav/a.inc*100):0;
-  h+='<section class="card"><button class="k3" id="k3" type="button" aria-expanded="'+S.cmp+'" aria-controls="cmp"><div><div class="l">הכנסות</div><div class="v">'+ils(a.inc)+'</div></div><div><div class="l">צריכה</div><div class="v">'+ils(a.cons)+'</div></div><div><div class="l">חיסכון</div><div class="v '+(a.sav<0?'neg':'pos')+'" style="font-weight:500">'+ils(a.sav)+'</div></div></button>';
-  if(a.inc>0)h+='<div class="split" role="img" aria-label="צריכה '+Math.round(100-sp)+' אחוז, חיסכון '+Math.round(sp)+' אחוז"><i style="width:'+(100-sp).toFixed(1)+'%;background:var(--fill)"></i><i style="width:'+sp.toFixed(1)+'%;background:var(--save)"></i></div><div class="row note" style="justify-content:space-between;margin-top:4px"><span>צריכה <span class="num">'+Math.round(100-sp)+'%</span></span><span>חיסכון <span class="num">'+Math.round(sp)+'%</span></span></div>';
+  const sp=a.inc>0&&a.bal>0?Math.min(100,a.bal/a.inc*100):0;
+  h+='<section class="card"><button class="k3" id="k3" type="button" aria-expanded="'+S.cmp+'" aria-controls="cmp"><div><div class="l">הכנסות</div><div class="v">'+ils(a.inc)+'</div></div><div><div class="l">הוצאות</div><div class="v">'+ils(a.exp)+'</div></div><div><div class="l">מאזן</div><div class="v '+(a.bal<0?'neg':'pos')+'" style="font-weight:500">'+ils(a.bal)+'</div></div></button>';
+  if(a.inc>0)h+='<div class="split" role="img" aria-label="הוצאות '+Math.round(100-sp)+' אחוז, מאזן '+Math.round(sp)+' אחוז"><i style="width:'+(100-sp).toFixed(1)+'%;background:var(--fill)"></i><i style="width:'+sp.toFixed(1)+'%;background:var(--save)"></i></div><div class="row note" style="justify-content:space-between;margin-top:4px"><span>הוצאות <span class="num">'+Math.round(100-sp)+'%</span></span><span>מאזן <span class="num">'+Math.round(sp)+'%</span></span></div>';
   const dc=(c,b)=>b==null?'<td class="n">-</td>':'<td class="n">'+sgn(c-b)+'</td>';
   h+='<div id="cmp"'+(S.cmp?'':' hidden')+'><table class="cmpt"><thead><tr><th></th><th class="n">מול '+(prev?esc(MN[prev%100-1]):'הקודם')+'</th><th class="n">מול ממוצע '+yr+'</th></tr></thead><tbody>';
-  h+='<tr><td>הכנסות</td>'+dc(a.inc,pa&&pa.inc)+dc(a.inc,avg('inc'))+'</tr><tr><td>צריכה</td>'+dc(a.cons,pa&&pa.cons)+dc(a.cons,avg('cons'))+'</tr><tr><td>חיסכון</td>'+dc(a.sav,pa&&pa.sav)+dc(a.sav,avg('sav'))+'</tr></tbody></table>';
-  h+='<div class="kv" style="margin-top:6px"><span>מאזן</span><span class="'+(a.bal<0?'neg':'')+'">'+ils(a.bal)+'</span></div><div class="kv"><span>פנסיה והשתלמות</span>'+ils(a.save)+'</div>'+(a.kas?'<div class="kv"><span>לכספית</span>'+sgn(a.kas)+'</div>':'')+'</div></section>';
+  h+='<tr><td>הכנסות</td>'+dc(a.inc,pa&&pa.inc)+dc(a.inc,avg('inc'))+'</tr><tr><td>הוצאות</td>'+dc(a.exp,pa&&pa.exp)+dc(a.exp,avg('exp'))+'</tr><tr><td>מאזן</td>'+dc(a.bal,pa&&pa.bal)+dc(a.bal,avg('bal'))+'</tr></tbody></table>';
+  h+='<div class="kv" style="margin-top:6px"><span>פנסיה והשתלמות</span>'+ils(a.save)+'</div>'+(a.kas?'<div class="kv"><span>לכספית</span>'+sgn(a.kas)+'</div>':'')+'</div></section>';
   // everyday
   const V=P.v,showAll=S.ov.v,list=showAll?V:V.slice(0,4);
   h+='<section class="card"><div class="hd"><h2>שוטפות</h2>'+(cur?'':'<span class="s">'+ils(P.vA)+' / '+ils(P.vB)+'</span>')+'</div>'+list.map(x=>lrow(x.n,x.act,x.bud,mark)).join('');
@@ -756,9 +756,11 @@ function vBudget(){
   const rows=Object.values(D.brow).filter(r=>r.type!=='הכנסה'&&r.amt);
   const saveRows=rows.filter(r=>isSave(r.name)),cons=rows.filter(r=>!isSave(r.name));
   const planSave=saveRows.reduce((s,r)=>s+r.amt,0),planCons=p.exp!=null?p.exp-planSave:cons.reduce((s,r)=>s+r.amt,0);
-  const c3=m3.length?m3.reduce((s,m)=>s+agg(m).cons,0)/m3.length:0;
+  /* VAT is left out of the plan in Smart_Budget, so the 3-month consumption leaves it out too */
+  const c3=m3.length?m3.reduce((s,m)=>{const a=agg(m);return s+a.cons-((a.cats['מע"מ']||{}).exp||0)},0)/m3.length:0;
+  const pbal=p.bal!=null?p.bal:(p.inc!=null&&p.exp!=null?p.inc-p.exp:null);
   $('#ttl').textContent='תקציב';
-  $('#sub').innerHTML=p.inc!=null?'הכנסות '+ils(p.inc)+' · חיסכון מתוכנן <span class="'+(p.inc-planCons<0?'neg':'pos')+'">'+ils(p.inc-planCons)+'</span>':'';
+  $('#sub').innerHTML=p.inc!=null?'הכנסות '+ils(p.inc)+(pbal!=null?' · מאזן <span class="'+(pbal<0?'neg':'pos')+'">'+ils(pbal)+'</span>':''):'';
   /* income lines: budget vs 3-month average; above budget = blue */
   const incR=Object.values(D.brow).filter(r=>r.type==='הכנסה'&&r.amt).map(r=>{const n=tr(r.name),v3=avgCat(n,m3,'inc');return {r,n,v3,d:v3-r.amt,low:v3<r.amt*0.9&&r.amt-v3>50}}).sort((a,b)=>b.r.amt-a.r.amt);
   const imx=Math.max(500,...incR.map(x=>Math.abs(x.d)));
