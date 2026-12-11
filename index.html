@@ -294,7 +294,7 @@ const IC={
   search:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
   imp:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>'};
 let D=null;
-const S={view:'month',mk:0,year:0,cmp:false,tip:null,f:{q:'',src:'',cat:'',miss:false,scope:'month'},limit:200,cfDirty:false,cfMsg:'',bf:'over',ov:{},skip:new Set()};
+const S={view:'month',mk:0,year:0,cmp:false,tip:null,f:{q:'',src:'',cat:'',miss:false,scope:'month'},limit:200,cfDirty:false,cfMsg:'',bf:'all',ov:{},skip:new Set()};
 const CID='647824238829-2utntkil3591vcd0f326hl2ok6d2nd84.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/spreadsheets';
 const API='https://sheets.googleapis.com/v4/spreadsheets/'+SID;
@@ -795,7 +795,7 @@ function vBudget(){
   const idv=x=>{const w=Math.min(50,Math.abs(x.d)/imx*50).toFixed(1);
     return '<div class="dv" data-b="'+esc(x.n)+'" tabindex="0" role="button"><span class="nm"><span>'+esc(x.r.name)+'</span><span class="note" style="font-size:14px">'+ils(x.r.amt)+'</span></span><span class="bz"><span class="c"></span>'+(x.d>=0?'<span class="o g" style="left:'+(50-w)+'%;width:'+w+'%"></span>':'<span class="u" style="right:'+(50-w)+'%;width:'+w+'%"></span>')+'</span><span class="v '+(x.d>0?'pos':x.low?'neg':'note')+'">'+sgn(x.d)+'</span></div>'};
   const incH=incR.length?'<section class="card"><div class="hd"><h2>הכנסות</h2><span class="s">'+ils(incR.reduce((s,x)=>s+x.r.amt,0))+' · 3 ח׳ '+ils(incR.reduce((s,x)=>s+x.v3,0))+'</span></div><div class="dvh"><span>סעיף · תקציב</span><span class="mid"><span>מתחת</span><span>מעל</span></span><span style="text-align:left">3 ח׳</span></div>'+incR.map(idv).join('')+'</section>':'';
-  let h=incH+'<div class="row" style="justify-content:flex-end;margin-top:4px"><div class="seg" role="group" aria-label="סינון" style="margin:0"><button type="button" data-bf="over" class="'+(S.bf==='over'?'on':'')+'" aria-pressed="'+(S.bf==='over')+'">חורגים</button><button type="button" data-bf="all" class="'+(S.bf==='all'?'on':'')+'" aria-pressed="'+(S.bf==='all')+'">הכל</button></div></div>';
+  let h=incH+'<div class="row" style="justify-content:space-between;align-items:center;margin:8px 0 4px"><h2 style="margin:0;font-size:20px">הוצאות</h2><div class="seg" role="group" aria-label="סינון" style="margin:0"><button type="button" data-bf="all" class="'+(S.bf==='all'?'on':'')+'" aria-pressed="'+(S.bf==='all')+'">הכל</button><button type="button" data-bf="over" class="'+(S.bf==='over'?'on':'')+'" aria-pressed="'+(S.bf==='over')+'">חורגים</button></div></div>';
   h+='<section class="card"><div class="k3" style="cursor:default"><div><div class="l">תכנון צריכה</div><div class="v">'+ils(planCons)+'</div></div><div><div class="l">ממוצע 3 ח׳</div><div class="v">'+ils(c3)+'</div></div><div><div class="l">פער</div><div class="v '+(c3-planCons>0?'neg':'pos')+'">'+sgn(c3-planCons)+'</div></div></div></section>';
   const L=cons.filter(r=>!r.acc).map(r=>{const n=tr(r.name),v3=avgCat(n,m3,'exp');return {r,n,v3,d:v3-r.amt,off:n!=='מע"מ'&&v3>r.amt*1.1&&v3-r.amt>50}}).sort((a,b)=>b.d-a.d);
   const shown=S.bf==='over'?L.filter(x=>x.off):L;
@@ -804,10 +804,14 @@ function vBudget(){
     return '<div class="dv" data-b="'+esc(x.n)+'" tabindex="0" role="button"><span class="nm"><span>'+esc(x.r.name)+'</span><span class="note" style="font-size:14px">'+ils(x.r.amt)+(x.r.acc?' · מצטבר':'')+'</span></span><span class="bz"><span class="c"></span>'+(x.d>=0?'<span class="o" style="left:'+(50-w)+'%;width:'+w+'%"></span>':'<span class="u" style="right:'+(50-w)+'%;width:'+w+'%"></span>')+'</span><span class="v '+(x.off?'neg':'note')+'">'+sgn(x.d)+'</span></div>'};
   /* "חורגים": a card with nothing over is not shown; "אין חורגים" only when nothing is over anywhere */
   const A=accList(mkOf(new Date())),As=S.bf==='over'?A.filter(x=>x.bal<0):A;
-  if(shown.length)h+='<section class="card"><div class="dvh"><span>סעיף · תקציב</span><span class="mid"><span>מתחת</span><span>מעל</span></span><span style="text-align:left">3 ח׳</span></div>'+shown.map(dv).join('')+'</section>';
-  else if(!As.length)h+='<section class="card"><p class="note" style="margin:0">אין חורגים.</p></section>';
+  /* same split as the month screen: everyday = household and not fixed; lines sorted by name */
+  const byN=(p,q)=>p.r.name.localeCompare(q.r.name,'he'),isV=x=>{const m=D.meta[x.n]||{};return (m.group||x.r.group)==='משק בית'&&!m.fixed};
+  const dvH='<div class="dvh"><span>סעיף · תקציב</span><span class="mid"><span>מתחת</span><span>מעל</span></span><span style="text-align:left">3 ח׳</span></div>';
+  for(const [t,all] of [['שוטפות',L.filter(isV)],['קבועות',L.filter(x=>!isV(x))]]){const sh=(S.bf==='over'?all.filter(x=>x.off):all).sort(byN);if(!sh.length)continue;
+    h+='<section class="card"><div class="hd"><h2>'+t+'</h2><span class="s">'+ils(all.reduce((s,x)=>s+x.r.amt,0))+' · 3 ח׳ '+ils(all.reduce((s,x)=>s+x.v3,0))+'</span></div>'+dvH+sh.map(dv).join('')+'</section>'}
+  if(!shown.length&&!As.length)h+='<section class="card"><p class="note" style="margin:0">אין חורגים.</p></section>';
   {
-   if(As.length)h+='<section class="card"><div class="hd" style="margin-bottom:2px"><h2>מצטברים</h2><span class="s">מתחילת השנה</span></div>'+As.map(x=>'<div class="kv click" data-b="'+esc(x.n)+'" tabindex="0" role="button"><span>'+esc(x.name)+'<br><span class="note" style="font-size:14px">'+ils(x.amt)+'</span></span><span class="'+(x.bal<0?'neg':'note')+'" style="font-weight:500;align-self:center">'+(x.bal<0?sgn(-x.bal):'נשאר '+ils(x.bal))+'</span></div>').join('')+'</section>';}
+   if(As.length)h+='<section class="card"><div class="hd" style="margin-bottom:2px"><h2>מצטברים</h2><span class="s">'+ils(A.reduce((s,x)=>s+x.amt,0))+' · מתחילת השנה</span></div>'+As.slice().sort((p,q)=>p.name.localeCompare(q.name,'he')).map(x=>'<div class="kv click" data-b="'+esc(x.n)+'" tabindex="0" role="button"><span>'+esc(x.name)+'<br><span class="note" style="font-size:14px">'+ils(x.amt)+'</span></span><span class="'+(x.bal<0?'neg':'note')+'" style="font-weight:500;align-self:center">'+(x.bal<0?sgn(-x.bal):'נשאר '+ils(x.bal))+'</span></div>').join('')+'</section>';}
   if(saveRows.length)h+='<section class="card"><div class="hd"><h2>חיסכון</h2><span class="s">'+ils(planSave)+'</span></div>'+saveRows.map(r=>{const n=tr(r.name),v3=avgCat(n,m3,'exp');return '<div class="kv click" data-b="'+esc(n)+'" tabindex="0" role="button"><span>'+esc(r.name)+'</span><span>'+ils(r.amt)+' <span class="note">· 3 ח׳ '+ils(v3)+'</span></span></div>'}).join('')+'</section>';
   const nob=Object.keys(D.meta).filter(n=>{const m=D.meta[n];return m.type==='הוצאה'&&m.on&&!D.brow[n]});
   if(nob.length)h+='<section class="card"><div class="hd"><h2>ללא תקציב</h2></div><div class="row" style="gap:8px">'+nob.map(n=>'<span class="chipb" style="display:inline-flex;align-items:center">'+esc(n)+'</span>').join('')+'</div></section>';
