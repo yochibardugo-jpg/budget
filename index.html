@@ -570,8 +570,6 @@ function vMonth(){
   if(ao)ch+='<a class="chip2" href="#budget"><span class="num">'+ao+'</span> מצטברים בחריגה</a>';
   if(a.miss)ch+='<a class="chip2" href="#tx" id="gomiss"><span class="num">'+a.miss+'</span> ללא קטגוריה</a>';
   if(ch)h+='<div class="chips">'+ch+'</div>';
-  if(cur){const left=P.vB-P.vA;
-    h+='<section class="card hero"><div class="note">נשאר להוצאות שוטפות</div><div class="row" style="align-items:baseline;gap:10px;margin:2px 0 10px"><span class="big num'+(left<0?' neg':'')+'">'+(left<0?'-':'')+'₪'+nf.format(Math.abs(Math.round(left)))+'</span><span class="note">מתוך '+ils(P.vB)+'</span></div>'+trk(pct(P.vA,P.vB),P.vA>P.vB?'over':'',mark,'t14')+'<div class="row note" style="justify-content:space-between;margin-top:6px"><span>הוצא '+ils(P.vA)+'</span><span>יום <span class="num">'+now.getDate()+'/'+dim+'</span></span></div></section>'}
   // income | consumption | saving
   const sp=a.inc>0&&a.bal>0?Math.min(100,a.bal/a.inc*100):0;
   h+='<section class="card"><button class="k3" id="k3" type="button" aria-expanded="'+S.cmp+'" aria-controls="cmp"><div><div class="l">הכנסות</div><div class="v">'+ils(a.inc)+'</div></div><div><div class="l">הוצאות</div><div class="v">'+ils(a.exp)+'</div></div><div><div class="l">מאזן</div><div class="v '+(a.bal<0?'neg':'pos')+'" style="font-weight:500">'+ils(a.bal)+'</div></div></button>';
@@ -581,9 +579,8 @@ function vMonth(){
   h+='<tr><td>הכנסות</td>'+dc(a.inc,pa&&pa.inc)+dc(a.inc,avg('inc'))+'</tr><tr><td>הוצאות</td>'+dc(a.exp,pa&&pa.exp)+dc(a.exp,avg('exp'))+'</tr><tr><td>מאזן</td>'+dc(a.bal,pa&&pa.bal)+dc(a.bal,avg('bal'))+'</tr></tbody></table>';
   h+='<div class="kv" style="margin-top:6px"><span>פנסיה והשתלמות</span>'+ils(a.save)+'</div>'+(a.kas?'<div class="kv"><span>לכספית</span>'+sgn(a.kas)+'</div>':'')+'</div></section>';
   // everyday
-  const V=P.v,showAll=S.ov.v,list=showAll?V:V.slice(0,4);
-  h+='<section class="card"><div class="hd"><h2>שוטפות</h2>'+(cur?'':'<span class="s">'+ils(P.vA)+' / '+ils(P.vB)+'</span>')+'</div>'+list.map(x=>lrow(x.n,x.act,x.bud,mark)).join('');
-  if(V.length>4)h+='<button class="more" data-ov="v">'+(showAll?'פחות':'עוד <span class="num">&nbsp;'+(V.length-4)+'</span>')+'</button>';
+  h+='<section class="card"><button class="more" data-ov="v" style="display:block;color:inherit;font-weight:400;padding:0;text-align:start" aria-expanded="'+!!S.ov.v+'"><div class="hd" style="margin-bottom:8px"><h2>שוטפות</h2><span class="s'+(P.vA>P.vB?' neg':'')+'">'+ils(P.vA)+' / '+ils(P.vB)+'</span></div>'+trk(pct(P.vA,P.vB),P.vA>P.vB?'over':'',cur?mark:null,'t8')+'</button>';
+  if(S.ov.v)h+='<div style="margin-top:8px">'+P.v.map(x=>lrow(x.n,x.act,x.bud,mark)).join('')+'</div>';
   h+='</section>';
   // fixed
   h+='<section class="card"><button class="more" data-ov="f" style="display:block;color:inherit;font-weight:400;padding:0;text-align:start" aria-expanded="'+!!S.ov.f+'"><div class="hd" style="margin-bottom:8px"><h2>קבועות</h2><span class="s">'+ils(P.fA)+' / '+ils(P.fB)+'</span></div>'+trk(pct(P.fA,P.fB),'f2',null,'t8')+'</button>';
