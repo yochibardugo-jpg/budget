@@ -927,15 +927,50 @@ function calcEval(s){
   try{const v=add();return i===s.length&&isFinite(v)?v:null}catch(e){return null}
 }
 const CF=[['b7','B7','יתרה בעו״ש'],['b10','B10','הכנסה צפויה'],['c7','C7','חיובי אשראי'],['d14','D14','חוב להחזר מיידי'],['d7','D7','מע״מ'],['e7','E7','מקדמת מס הכנסה'],['c10','C10','הכנסה צפויה']];
-/* the expected expenses mirror the sheet: B14 = rent + pension + accountant + credit (until the charge day), C14 = VAT + advance + national insurance.
+/* the expected expenses mirror the sheet: B14 = rent + pension + credit (until the charge day);
+   C14 = VAT + advance + national insurance (until its day) + accountant (until its day). Charge days come from Categories F.
    Lines come from Budgets; any difference from the sheet's total is shown as "אחר" so the timeline always adds up to the sheet. */
-const B14L=['שכירות','פנסיה','רואה חשבון'],C14L=['ביטוח לאומי'];
+const B14L=['שכירות','פנסיה'],C14L=['רואה חשבון','ביטוח לאומי'];
+const cfRawOf=k=>D.raw&&D.raw[k]!==''&&D.raw[k]!=null?D.raw[k]:String(D.cf[k]);
+function cfSub(){const c=D.cf,need=Math.max(0,-Math.min(c.b17,c.c17));
+  $('#sub').innerHTML=(need?'<span class="neg">להעביר לעו״ש '+ils(need)+'</span>':'')+(c.today?(need?' · ':'')+'נכון ל-'+esc(c.today):'')}
+/* re-reads only the cashflow cells after a save, so the screen is not rebuilt while typing */
+async function cfReload(){
+  const cf=(await bg(['Cashflow!A1:F17']))[0];const cell=(r,c)=>((cf[r-1]||[])[c])||'';
+  Object.assign(D.cf,{upd:cell(1,4),today:cell(4,2),b7:num(cell(7,1)),c7:num(cell(7,2)),d7:num(cell(7,3)),e7:num(cell(7,4)),b10:num(cell(10,1)),c10:num(cell(10,2)),
+    b14:num(cell(14,1)),c14:num(cell(14,2)),d14:num(cell(14,3)),b17:num(cell(17,1)),c17:num(cell(17,2)),d17:num(cell(17,3))});
+  try{D.raw=await cfRaw()}catch(e){}
+}
+const cfInForm=()=>!!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#cff'));
+/* saves one field: on ✓ (which moves on) or when the field is left. Saves run one after another. */
+function cfSave(k){
+  const [,cell,l]=CF.find(x=>x[0]===k);
+  const s=calcNorm(S.cfv[k]);if(s===calcNorm(cfRawOf(k)))return;
+  let t;
+  if(s==='')t={n:0};else if(/^-?\d+(\.\d+)?$/.test(s))t={n:Number(s)};else if(s.charAt(0)==='='&&s.length>1)t={f:s};
+  else if(/^[\d.+\-*/()]+$/.test(s)&&/\d/.test(s))t={f:'='+s};
+  else{const st=$('#cft');if(st)st.textContent='"'+l+'": לא מספר';return}
+  const st=$('#cft');if(st)st.textContent='שומר…';
+  S.cfq=(S.cfq||Promise.resolve()).then(async()=>{
+    try{
+      if(t.f!=null)await uf('Cashflow!'+cell,[[t.f]]);else await uv('Cashflow!'+cell,[[t.n]]);
+      await cfReload();
+      S.cfv[k]=cfRawOf(k);S.cfDirty=CF.some(([x])=>calcNorm(S.cfv[x])!==calcNorm(cfRawOf(x)));
+      S.cfMsg='נשמר '+new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+      if(S.view!=='cashflow')return;
+      if(cfInForm()){S.cfNeed=true;cfResults()}else{S.cfNeed=false;vCash();cfResults()}
+    }catch(err){const e=$('#cft');if(e)e.textContent='"'+l+'" לא נשמר: '+errMsg(err)}
+  });
+}
+function cfResults(){
+  const c=D.cf;cfSub();
+  for(const [id,v] of [['r1',c.b17],['r2',c.c17]]){const el=$('#'+id);if(!el)continue;el.classList.toggle('bad',v<0);el.querySelector('.v').innerHTML=sgn(v);el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
+  const st=$('#cft');if(st&&S.cfMsg)st.textContent=S.cfMsg;
+}
 function vCash(){
-  const c=D.cf,now=new Date(),mo=now.getMonth()+1,eom=new Date(now.getFullYear(),mo,0).getDate();
-  const need=Math.max(0,-Math.min(c.b17,c.c17));
-  $('#ttl').textContent='תזרים';
-  $('#sub').innerHTML=(need?'<span class="neg">להעביר לעו״ש '+ils(need)+'</span>':'')+(c.today?(need?' · ':'')+'נכון ל-'+esc(c.today):'');
-  const raw=k=>D.raw&&D.raw[k]!==''&&D.raw[k]!=null?D.raw[k]:String(c[k]);
+  const c=D.cf,now=new Date(),day=now.getDate(),mo=now.getMonth()+1,eom=new Date(now.getFullYear(),mo,0).getDate();
+  $('#ttl').textContent='תזרים';cfSub();
+  const raw=cfRawOf;
   if(!S.cfv||!S.cfDirty){S.cfv={};for(const [k] of CF)S.cfv[k]=raw(k)}
   const isCalc=t=>/[+*/=(]/.test(t)||/\d-\d/.test(t);
   const sign=k=>k==='b10'||k==='c10'?'+':k==='b7'?'':'−';
@@ -946,18 +981,18 @@ function vCash(){
   const bal=(l,v)=>'<div class="bal'+(v<0?' bad':'')+'"><span class="dot"></span><div class="bx"><div class="h"><span style="font-size:15px">'+l+'</span>'+sgn(v)+'</div><div class="tr"><i style="width:'+pct(Math.abs(v),mx).toFixed(1)+'%"></i></div></div></div>';
   const bud=n=>(D.brow[n]||{}).amt||0;
   let h='<div class="res"><div class="it'+(c.b17<0?' bad':'')+'" id="r1"><div class="l">אחרי חיוב אשראי</div><div class="v">'+sgn(c.b17)+'</div></div><div class="it'+(c.c17<0?' bad':'')+'" id="r2"><div class="l">סוף החודש</div><div class="v">'+sgn(c.c17)+'</div></div></div>';
-  h+='<form id="cff"><section class="card tl">';
+  h+='<form id="cff" autocomplete="off"><section class="card tl">';
   h+='<div class="dt" style="padding-top:2px">היום</div>'+fld('b7')+bal('יתרה',c.b7);
   h+='<div class="dt">עד <span class="num">'+D.credit+'.'+mo+'</span></div>'+fld('b10')+fld('c7');
   if(c.b14){let s=0;for(const n of B14L){const v=bud(n);if(v){h+=line(n,v);s+=v}}const oth=c.b14-s-c.c7;if(Math.abs(oth)>1)h+=line('אחר',oth)}
   h+=fld('d14')+bal('אחרי <span class="num">'+D.credit+'.'+mo+'</span>',c.b17);
   h+='<div class="dt">עד <span class="num">'+eom+'.'+mo+'</span></div>';
-  {let s=0;for(const n of C14L){const v=bud(n),m=D.meta[n];if(v){h+=line(n,v,m&&m.day?'<span class="num">'+m.day+'.'+mo+'</span>':'');s+=v}}const oth=c.c14-s-c.d7-c.e7;if(Math.abs(oth)>1)h+=line('אחר',oth)}
+  /* a line shows until its charge day (Categories F) has passed, as in C14 */
+  {let s=0;for(const n of C14L){const v=bud(n),m=D.meta[n],d=m&&m.day;if(v&&(!d||day<=d)){h+=line(n,v,d?'<span class="num">'+d+'.'+mo+'</span>':'');s+=v}}const oth=c.c14-s-c.d7-c.e7;if(Math.abs(oth)>1)h+=line('אחר',oth)}
   h+=fld('d7')+fld('e7')+fld('c10')+bal('<span class="num">'+eom+'.'+mo+'</span>',c.c17);
   h+='</section>';
   if(c.d17)h+='<div class="kv" style="padding:4px"><span class="note">חוב לטווח ארוך</span><span class="note">'+ils(c.d17)+'</span></div>';
-  h+='<div class="row" style="margin:8px 0 12px"><button class="btn pri" id="cfs" type="submit">שמירה וחישוב</button><span id="cft" class="note" role="status">'+(S.cfDirty?'יש שינויים שלא נשמרו':esc(S.cfMsg||''))+'</span></div></form>';
-  S.cfMsg='';
+  h+='<div class="row note" style="margin:8px 0 12px;min-height:24px"><span id="cft" role="status">'+esc(S.cfMsg||'')+'</span></div></form>';
   $('#app').innerHTML=h;
   const show=(k,focused)=>{const inp=$('#cf_'+k),out=$('#cv_'+k),rv=S.cfv[k],t=calcNorm(rv),f=isCalc(t);
     if(focused){inp.value=rv;const v=f?calcEval(t):null;out.innerHTML=f?(v!=null?'= '+ils(v):''):'';return}
@@ -968,35 +1003,16 @@ function vCash(){
   };
   for(const [k] of CF){const inp=$('#cf_'+k);show(k,false);
     inp.onfocus=()=>show(k,true);
-    inp.onblur=()=>show(k,false);
-    inp.oninput=()=>{S.cfv[k]=inp.value;S.cfDirty=true;$('#cft').textContent='יש שינויים שלא נשמרו';show(k,true)}}
-  for(const b of document.querySelectorAll('[data-fx]'))b.onmousedown=e=>e.preventDefault(),b.onclick=()=>{const k=b.dataset.fx,inp=$('#cf_'+k),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);inp.setAttribute('inputmode',on?'text':'decimal');inp.blur();inp.focus()};
-  enterNext([...document.querySelectorAll('#cff .fld input')],$('#cfs'));
-  $('#cff').onsubmit=async e=>{
-    e.preventDefault();
-    const todo=[];
-    for(const [k,cell,l] of CF){
-      const before=calcNorm(raw(k)),s=calcNorm(S.cfv[k]);
-      if(s===before)continue;
-      if(s===''){todo.push({cell,l,n:0});continue}
-      if(/^-?\d+(\.\d+)?$/.test(s)){todo.push({cell,l,n:Number(s)});continue}
-      if(s.charAt(0)==='='&&s.length>1){todo.push({cell,l,f:s});continue}
-      if(/^[\d.+\-*/()]+$/.test(s)&&/\d/.test(s)){todo.push({cell,l,f:'='+s});continue}
-      $('#cft').textContent='הערך בשדה "'+l+'" אינו מספר או חישוב.';return;
-    }
-    if(!todo.length){$('#cft').textContent='אין שינויים לשמירה.';return}
-    const btn=$('#cfs');btn.disabled=true;$('#cft').textContent='שומר בגיליון…';
-    if(document.activeElement)document.activeElement.blur();
-    const done=[];
-    try{
-      for(const t of todo){if(t.f!=null)await uf('Cashflow!'+t.cell,[[t.f]]);else await uv('Cashflow!'+t.cell,[[t.n]]);done.push(t.l)}
-      S.cfDirty=false;
-      S.cfMsg='נשמר ב-'+new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
-      await load({quiet:true,after:()=>{for(const id of ['r1','r2']){const el=$('#'+id);if(el)el.classList.add('flash')}}});
-    }catch(err){btn.disabled=false;const t=todo[done.length];$('#cft').textContent='לא נשמר השדה "'+(t?t.l:'')+'": '+errMsg(err)+(done.length?' נשמרו: '+done.join(', ')+'.':' שום דבר לא נשמר.')}
-  };
+    inp.onblur=()=>{show(k,false);if(S.cfSkip===k){S.cfSkip=null;return}cfSave(k);
+      setTimeout(()=>{if(S.cfNeed&&!cfInForm()&&S.view==='cashflow'){S.cfNeed=false;vCash();cfResults()}},300)};
+    inp.oninput=()=>{S.cfv[k]=inp.value;S.cfDirty=true;show(k,true)}}
+  for(const b of document.querySelectorAll('[data-fx]'))b.onmousedown=e=>e.preventDefault(),b.onclick=()=>{const k=b.dataset.fx,inp=$('#cf_'+k),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);inp.setAttribute('inputmode',on?'text':'decimal');S.cfSkip=k;inp.blur();inp.focus()};
+  /* keyboard ✓/Enter moves to the next field (leaving the field saves it); on the last field it closes the keyboard */
+  const ins=[...document.querySelectorAll('#cff .fld input')];
+  ins.forEach((inp,i)=>{inp.setAttribute('enterkeyhint',i<ins.length-1?'next':'done');
+    inp.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.keyCode!==13)return;e.preventDefault();const nx=ins[i+1];if(nx){nx.focus();nx.scrollIntoView({block:'center',behavior:'smooth'})}else inp.blur()})});
+  $('#cff').onsubmit=e=>e.preventDefault();
 }
-
 window.addEventListener('hashchange',route);
 $('#lo').onclick=logout;
 /* the app always opens on the month screen */
