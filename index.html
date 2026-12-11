@@ -64,13 +64,20 @@ select,input[type=text],input[type=search],textarea{min-height:46px;border-radiu
 @keyframes fl{0%{background:var(--soft)}100%{background:transparent}}
 
 /* month bar */
-.mbar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;gap:8px;align-items:center;margin:8px 0 4px}
+.mbar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px 44px;gap:8px;align-items:center;margin:8px 0 4px}
 .ib{width:44px;height:44px;border-radius:22px;border:0;background:var(--card);box-shadow:var(--sh);display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;padding:0}
 .ib svg{stroke:var(--ink)}
 .ib:disabled{opacity:.4}
 .mbar select{text-align:center;text-align-last:center;font-weight:500;font-size:17px;border:0;box-shadow:var(--sh);border-radius:22px;background:var(--card);min-height:44px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0}
 .chip2{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:18px;background:var(--badbg);color:var(--badink);text-decoration:none;font-size:15px;font-weight:500}
+
+/* import */
+.src{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.src:last-child{border-bottom:0}.src b{font-weight:500;font-size:17px}.src small{display:block;font-size:14px;color:var(--mute)}
+label.btn{display:inline-flex;align-items:center;justify-content:center}
+.tx.skip{opacity:.45}.tx.skip .ds,.tx.skip .am{text-decoration:line-through}
+.fold{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;border:0;background:none;color:var(--mute);cursor:pointer;font-size:15px;padding:0}
 
 /* bars */
 .track{position:relative;height:10px;border-radius:5px;background:var(--track)}
@@ -275,7 +282,8 @@ const dmy=d=>d?d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear():'';
 const IC={
   prev:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
   next:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
-  search:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>'};
+  search:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  imp:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>'};
 let D=null;
 const S={view:'month',mk:0,year:0,cmp:false,tip:null,f:{q:'',src:'',cat:'',miss:false,scope:'month'},limit:200,cfDirty:false,cfMsg:'',bf:'over',ov:{},skip:new Set()};
 const CID='647824238829-2utntkil3591vcd0f326hl2ok6d2nd84.apps.googleusercontent.com';
@@ -346,7 +354,7 @@ async function load(o){
   if(!o.quiet){$('#ttl').textContent='טוען נתונים מהגיליון…';$('#sub').textContent='';$('#app').innerHTML='<div class="msg">קורא תנועות, תקציב ותזרים…</div>'}
   else $('#m2').textContent='מרענן מהגיליון…';
   try{
-    const [cats,fin,base,grps,buds,cf,set,smart,sav,hist,fx]=await bg(['Categories!A2:L','Transactions_Final!A2:L','Transactions_Base!A2:M','Category_Groups!A2:B','Budgets!A2:E','Cashflow!A1:F17','Settings!A2:B13','Smart_Budget!B3:C40','Savings_Accounts!A2:R','Savings_History!A2:F','Cashflow!B36:E39']);
+    const [cats,fin,base,grps,buds,cf,set,smart,sav,hist,fx]=await bg(['Categories!A2:L','Transactions_Final!A2:L','Transactions_Base!A2:N','Category_Groups!A2:B','Budgets!A2:E','Cashflow!A1:F17','Settings!A2:B13','Smart_Budget!B3:C40','Savings_Accounts!A2:R','Savings_History!A2:F','Cashflow!B36:E39']);
     parse(cats,fin,base,grps,buds,cf,set);parse2(buds,smart,sav,hist);fxParse(fx);
     try{D.raw=await cfRaw()}catch(e){D.raw=null}
     render();
@@ -360,7 +368,7 @@ function parse(cats,fin,base,grps,buds,cf,set){
   const bud={};for(const r of buds){if(r[0])bud[tr(r[0])]=num(r[1])}
   const show=grps.filter(r=>tr(r[1])==='כן').map(r=>tr(r[0]));
   const rows=fin.filter(r=>r[0]&&r[1]!==undefined).map((r,i)=>{const d=pd(r[0]);return {i,d,desc:r[1]||'',exp:num(r[2]),inc:num(r[3]),cat:tr(r[5]),src:tr(r[6]),qty:Math.max(1,parseInt(r[9])||1),note:r[10]||'',mk:mkOf(pd(r[11]))||mkOf(d)}});
-  const bs=base.map((r,i)=>({row:i+2,d:pd(r[0]),desc:r[1]||'',exp:num(r[2]),inc:num(r[3]),src:tr(r[4]),note:r[12]||''})).filter(b=>b.desc);
+  const bs=base.map((r,i)=>({row:i+2,d:pd(r[0]),desc:r[1]||'',exp:num(r[2]),inc:num(r[3]),src:tr(r[4]),note:r[12]||'',key:r[13]||''})).filter(b=>b.desc);
   const cell=(r,c)=>((cf[r-1]||[])[c])||'';
   const setv=k=>((set.find(r=>tr(r[0])===k))||[])[1];
   const credit=num(setv('Credit_Charge_Day'))||10;
@@ -396,12 +404,13 @@ function agg(mk){
 function yearAgg(y){const out=[];for(let m=1;m<=12;m++){const mk=y*100+m;const a=D.mks.includes(mk)?agg(mk):{inc:0,exp:0,bal:0,n:0};out.push({mk,inc:a.inc,exp:a.exp,bal:a.bal,has:a.n>0})}return out}
 
 /* ---------- views ---------- */
-function setView(v){S.view=v;const tab=v==='year'||v==='tx'?'month':v;for(const a of document.querySelectorAll('.nav a')){const on=a.dataset.v===tab;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}}
-const VIEWS=['year','month','tx','budget','cashflow','savings'];
+function setView(v){S.view=v;const tab=v==='year'||v==='tx'||v==='import'||v==='impdone'?'month':v;for(const a of document.querySelectorAll('.nav a')){const on=a.dataset.v===tab;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}}
+const VIEWS=['year','month','tx','budget','cashflow','savings','import','impdone'];
 function route(){const h=(location.hash||'').slice(1);setView(VIEWS.includes(h)?h:'month');S.tip=null;if(D)render();window.scrollTo(0,0)}
 function render(){
   if(!D)return;closeDlg();
-  if(S.view==='year')vYear();else if(S.view==='tx')vTx();else if(S.view==='cashflow')vCash();else if(S.view==='budget')vBudget();else if(S.view==='savings')vSav();else vMonth();
+  if(S.view!=='impdone')S.clsOnly=null;
+  if(S.view==='year')vYear();else if(S.view==='import')vImport();else if(S.view==='impdone')vImpDone();else if(S.view==='tx')vTx();else if(S.view==='cashflow')vCash();else if(S.view==='budget')vBudget();else if(S.view==='savings')vSav();else vMonth();
 }
 const SEG=v=>'<nav class="seg" aria-label="תצוגה"><a href="#month"'+(v==='month'?' class="on" aria-current="page"':'')+'>חודש</a><a href="#year"'+(v==='year'?' class="on" aria-current="page"':'')+'>שנה</a></nav>';
 const trk=(p,cls,mark,size)=>'<div class="track'+(size?' '+size:'')+'"><div class="fill'+(cls?' '+cls:'')+'" style="width:'+p.toFixed(1)+'%"></div>'+(mark!=null?'<span class="mark" style="inset-inline-start:'+(mark*100).toFixed(1)+'%" title="היום בחודש"></span>':'')+'</div>';
@@ -548,7 +557,7 @@ function vMonth(){
   const avg=k=>others.length?others.reduce((s,x)=>s+x[k],0)/others.length:null;
   const now=new Date(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),mark=cur?now.getDate()/dim:null;
   $('#ttl').textContent='';$('#sub').textContent='';
-  let h=SEG('month')+'<div class="mbar"><button class="ib" id="pm" aria-label="חודש קודם"'+(i<=0?' disabled':'')+'>'+IC.prev+'</button><select id="msel" aria-label="בחירת חודש">'+D.mks.slice().reverse().map(m=>'<option value="'+m+'"'+(m===mk?' selected':'')+'>'+mkName(m)+'</option>').join('')+'</select><button class="ib" id="nm" aria-label="חודש הבא"'+(i>=D.mks.length-1?' disabled':'')+'>'+IC.next+'</button><a class="ib" href="#tx" aria-label="חיפוש תנועות">'+IC.search+'</a></div>';
+  let h=SEG('month')+'<div class="mbar"><button class="ib" id="pm" aria-label="חודש קודם"'+(i<=0?' disabled':'')+'>'+IC.prev+'</button><select id="msel" aria-label="בחירת חודש">'+D.mks.slice().reverse().map(m=>'<option value="'+m+'"'+(m===mk?' selected':'')+'>'+mkName(m)+'</option>').join('')+'</select><button class="ib" id="nm" aria-label="חודש הבא"'+(i>=D.mks.length-1?' disabled':'')+'>'+IC.next+'</button><a class="ib" href="#tx" aria-label="חיפוש תנועות">'+IC.search+'</a><a class="ib" href="#import" aria-label="ייבוא">'+IC.imp+'</a></div>';
   /* the accumulating-overspend chip shows only in the current month (it leads to today's budget screen) */
   const st=staleCount(),ao=cur?P.acc.filter(x=>x.bal<0).length:0;
   let ch='';
@@ -613,7 +622,7 @@ function txRow(r){
 }
 function bindTx(root){for(const el of root.querySelectorAll('[data-i]')){const f=()=>editTx(D.rows[+el.dataset.i]);el.onclick=f;el.onkeydown=e=>{if(e.key==='Enter')f()}}}
 /* the classification queue: uncategorized rows from the start month on, one at a time */
-function clsQueue(){return D.rows.filter(r=>missing(r)&&r.mk&&(!D.start||r.mk>=D.start)&&!S.skip.has(r.i)).sort((a,b)=>(b.d||0)-(a.d||0))}
+function clsQueue(){return D.rows.filter(r=>missing(r)&&r.mk&&(!D.start||r.mk>=D.start)&&!S.skip.has(r.i)&&(!S.clsOnly||S.clsOnly.has(r.i))).sort((a,b)=>(b.d||0)-(a.d||0))}
 function quickCats(r){const c={},want=r.inc&&!r.exp?'i':'e';for(const x of D.rows){if(x===r||missing(x)||x.src!==r.src||kind(x.cat)!==want)continue;c[x.cat]=(c[x.cat]||0)+1}return Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,4)}
 function clsCard(){
   const q=clsQueue();if(!q.length)return '';
@@ -632,7 +641,7 @@ function bindCls(){
   const sync=()=>{for(const o of document.querySelectorAll('#cls [data-q]'))o.setAttribute('aria-pressed',String(o.dataset.q===$('#clc').value))};
   for(const b of document.querySelectorAll('#cls [data-q]'))b.onclick=()=>{$('#clc').value=b.dataset.q;sync()};
   $('#clc').onchange=sync;
-  $('#clskip').onclick=()=>{S.skip.add(r.i);vTx()};
+  $('#clskip').onclick=()=>{S.skip.add(r.i);render()};
   $('#cls1').onclick=async()=>{
     const cat=$('#clc').value,rule=$('#clr').checked,kw=tr($('#clk').value);
     if(!cat){$('#clst').textContent='צריך לבחור קטגוריה.';return}
@@ -1059,6 +1068,229 @@ function vCash(){
   ins.forEach((inp,i)=>{inp.setAttribute('enterkeyhint',i<ins.length-1?'next':'done');
     inp.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.keyCode!==13)return;e.preventDefault();const nx=ins[i+1];if(nx){nx.focus();nx.scrollIntoView({block:'center',behavior:'smooth'})}else inp.blur()})});
   $('#cff').onsubmit=e=>e.preventDefault();
+}
+/* ---------- import: Max report from Gmail or from a file ---------- */
+const GSCOPE='https://www.googleapis.com/auth/gmail.readonly';
+const GAPI='https://gmail.googleapis.com/gmail/v1/users/me';
+const MAX_FROM='info@max-finance.co.il';
+let gtok=null;
+try{const t=JSON.parse(localStorage.getItem('gt')||'null');if(t&&t.exp>Date.now()+60000)gtok=t}catch(e){}
+const gOk=()=>!!(gtok&&gtok.exp>Date.now()+60000);
+/* must be called straight from a tap, so the browser lets Google's window open */
+function gLogin(){return new Promise((res,rej)=>{
+  const g=window.google&&google.accounts&&google.accounts.oauth2;
+  if(!g)return rej(new Error('ספריית ההתחברות של גוגל עוד לא נטענה. נסי שוב בעוד רגע.'));
+  g.initTokenClient({client_id:CID,scope:GSCOPE,
+    callback:r=>{if(r&&r.access_token){gtok={t:r.access_token,exp:Date.now()+(parseInt(r.expires_in)||3600)*1000};try{localStorage.setItem('gt',JSON.stringify(gtok))}catch(e){}res()}else rej(new Error('ההתחברות למייל לא הושלמה'+(r&&r.error?' ('+r.error+')':'')+'.'))},
+    error_callback:e=>rej(new Error('ההתחברות למייל בוטלה'+(e&&e.type?' ('+e.type+')':'')+'.'))}).requestAccessToken();
+})}
+async function gapi(p){
+  if(!gOk()){const e=new Error('החיבור למייל פג. לחצי שוב "מהמייל".');e.status=401;throw e}
+  const r=await fetch(GAPI+p,{headers:{Authorization:'Bearer '+gtok.t}});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401){gtok=null;try{localStorage.removeItem('gt')}catch(e){}}
+  if(!r.ok){const e=new Error((j.error&&j.error.message)||('HTTP '+r.status));e.status=r.status;throw e}
+  return j;
+}
+let xlsxP=null;
+const loadXLSX=()=>xlsxP||(xlsxP=new Promise((res,rej)=>{if(window.XLSX)return res();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>res();s.onerror=()=>{xlsxP=null;rej(new Error('לא הצלחתי לטעון את קורא האקסל. בדקי את החיבור ונסי שוב.'))};document.head.appendChild(s)}));
+
+/* descriptions: bidi marks out, runs of spaces become one (Max pads names with spaces) */
+const normD=s=>String(s==null?'':s).replace(/[‎‏؜‪-‮⁦-⁩﻿]/g,'').replace(/\s+/g,' ').trim();
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dmy0=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+const cmS=c=>c.y+'-'+String(c.m).padStart(2,'0');
+const cmTxt=c=>String(c.m).padStart(2,'0')+'/'+c.y;
+function cellDate(v){
+  if(v instanceof Date&&!isNaN(v))return new Date(v.getFullYear(),v.getMonth(),v.getDate());
+  const m=/^(\d{1,2})[-./](\d{1,2})[-./](\d{2,4})/.exec(String(v==null?'':v).trim());if(!m)return null;
+  let y=+m[3];if(y<100)y+=2000;const d=new Date(y,m[2]-1,+m[1]);return isNaN(d)?null:d;
+}
+/* Max "עסקאות במועד החיוב": charge month above the header row; installments get the 11th of the charge month (Yochi's rule) */
+function parseMax(u,file){
+  const wb=XLSX.read(u,{type:'array',cellDates:true});
+  for(const sn of wb.SheetNames){
+    if(sn.includes('שאושרו'))continue;
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});
+    const hi=rows.findIndex(r=>{const c=r.map(x=>tr(x));return c.includes('תאריך עסקה')&&c.includes('שם בית העסק')});
+    if(hi<0)continue;
+    const h=rows[hi].map(x=>tr(x)),ix=k=>h.indexOf(k);
+    const iD=ix('תאריך עסקה'),iN=ix('שם בית העסק'),iA=ix('סכום חיוב'),iT=ix('סוג עסקה'),iC=ix('תאריך חיוב'),iR=ix('הערות');
+    if(iA<0)throw new Error('בקובץ אין עמודת "סכום חיוב".');
+    let cm=null;
+    for(const r of rows.slice(0,hi))for(const c of r){const m=/^(\d{1,2})\/(\d{4})$/.exec(tr(c));if(m)cm={y:+m[2],m:+m[1]}}
+    let cdate=null;const out=[];
+    for(const r of rows.slice(hi+1)){
+      const td=cellDate(r[iD]);if(!td)continue;
+      const a=r[iA];if(a===''||a==null)continue;
+      const amt=Math.round(num(a)*100)/100;
+      const note=iR>=0?tr(r[iR]):'',im=/תשלום\s*(\d+)\s*מתוך\s*(\d+)/.exec(note);
+      const inst=!!im||(iT>=0&&tr(r[iT]).includes('תשלומים'));
+      const cd=iC>=0?cellDate(r[iC]):null;if(cd&&!cdate)cdate=cd;
+      const chg=cd?{y:cd.getFullYear(),m:cd.getMonth()+1}:cm;
+      out.push({td,d:inst&&chg?new Date(chg.y,chg.m-1,11):td,desc:normD(r[iN]),amt,inst,k:im?+im[1]:0,n:im?+im[2]:0,chg});
+    }
+    if(!cm&&cdate)cm={y:cdate.getFullYear(),m:cdate.getMonth()+1};
+    if(!cm)throw new Error('לא מצאתי בקובץ את חודש החיוב.');
+    return {src:'מקס',file,cm,cdate:cdate||new Date(cm.y,cm.m-1,D.credit||10),rows:out};
+  }
+  throw new Error('זה לא נראה כמו דוח של מקס.');
+}
+const impKey=(src,x)=>[src,iso(x.td),x.desc,x.amt.toFixed(2),x.inst?x.k+'/'+x.n:'',x.chg?cmS(x.chg):''].join('|');
+
+/* reads the sheet again and marks each file row new or existing:
+   1) same import key in Transactions_Base N, 2) a key skipped before (Import_Log), 3) older rows without a key:
+   same source, description and amount, same date (installments: same month). One sheet row answers one file row. */
+async function prepImport(P){
+  const [base,logR]=await Promise.all([gv('Transactions_Base!A2:N'),gv('Import_Log!A2:J').catch(()=>[])]);
+  const log=logR.map(r=>({at:r[0],type:tr(r[1]),src:tr(r[2]),cm:tr(r[3]),key:r[9]||''}));
+  const bs=base.map((r,i)=>({row:i+2,d:pd(r[0]),dn:normD(r[1]),v:Math.round((num(r[2])-num(r[3]))*100)/100,src:tr(r[4]),key:r[13]||''})).filter(b=>b.dn);
+  const keyed=new Map();for(const b of bs)if(b.key)keyed.set(b.key,(keyed.get(b.key)||0)+1);
+  const skipK=new Map();for(const l of log)if(l.type==='דילוג'&&l.src===P.src&&l.key)skipK.set(l.key,(skipK.get(l.key)||0)+1);
+  const pool=bs.filter(b=>!b.key&&b.src===P.src).map(b=>({b,used:false}));
+  const sameM=(a,b)=>a&&b&&a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth();
+  for(const x of P.rows){
+    x.key=impKey(P.src,x);x.st='new';x.skip=false;
+    if((keyed.get(x.key)||0)>0){keyed.set(x.key,keyed.get(x.key)-1);x.st='old';continue}
+    if((skipK.get(x.key)||0)>0){skipK.set(x.key,skipK.get(x.key)-1);x.st='old';continue}
+    const c=pool.find(p=>!p.used&&p.b.dn===x.desc&&Math.abs(p.b.v-x.amt)<0.005&&(x.inst?sameM(p.b.d,x.d):p.b.d&&p.b.d.getTime()===x.td.getTime()));
+    if(c){c.used=true;x.st='old'}
+  }
+  /* gap: charge months after the last one imported (Import_Log) that are missing before this file */
+  const done=[...new Set(log.filter(l=>l.type==='ייבוא'&&l.src===P.src&&/^\d{4}-\d{2}$/.test(l.cm)).map(l=>l.cm))].sort();
+  P.gap=[];
+  if(done.length){const last=done[done.length-1];let y=+last.slice(0,4),m=+last.slice(5);
+    for(let i=0;i<24;i++){m++;if(m>12){m=1;y++}const c={y,m};if(cmS(c)>=cmS(P.cm))break;P.gap.push(c)}}
+  P.lastDone=done.length?done[done.length-1]:'';
+  P.prepped=true;return P;
+}
+
+async function doImport(P){
+  const add=P.rows.filter(x=>x.st==='new'&&!x.skip),skp=P.rows.filter(x=>x.st==='new'&&x.skip);
+  if(add.length){
+    const colA=await gv('Transactions_Base!A:A');const s=colA.length+1,e=s+add.length-1;
+    const chk=await gv('Transactions_Base!A'+s+':E'+e);
+    if(chk.some(r=>(r||[]).some(c=>tr(c))))throw new Error('השורות בסוף Transactions_Base לא ריקות. טעני מחדש ונסי שוב.');
+    await api('/values:batchUpdate',{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:[
+      {range:'Transactions_Base!B'+s+':B'+e,values:add.map(x=>[x.desc])},
+      {range:'Transactions_Base!E'+s+':E'+e,values:add.map(()=>[P.src])},
+      {range:'Transactions_Base!N'+s+':N'+e,values:add.map(x=>[x.key])}]})});
+    await api('/values:batchUpdate',{method:'POST',body:JSON.stringify({valueInputOption:'USER_ENTERED',data:[
+      {range:'Transactions_Base!A'+s+':A'+e,values:add.map(x=>[dmy0(x.d)])},
+      {range:'Transactions_Base!C'+s+':C'+e,values:add.map(x=>[x.amt])}]})});
+  }
+  const now=new Date(),at=iso(now)+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const tds=P.rows.map(x=>x.td.getTime()),from=iso(new Date(Math.min(...tds))),to=iso(new Date(Math.max(...tds)));
+  const L=[[at,'ייבוא',P.src,cmS(P.cm),P.file,from,to,add.length,P.rows.filter(x=>x.st==='old').length,'']];
+  for(const x of skp)L.push([at,'דילוג',P.src,cmS(P.cm),P.file,iso(x.td),iso(x.td),'','',x.key]);
+  try{await av('Import_Log!A:J',L,'RAW')}
+  catch(e){throw new Error((add.length?'התנועות נכתבו, אבל ':'')+'הרישום ב-Import_Log נכשל: '+errMsg(e))}
+  return add;
+}
+
+/* ---------- import screens ---------- */
+const sigOf=(desc,d,v)=>normD(desc)+'|'+(d?iso(d):'')+'|'+(Math.round(v*100)/100).toFixed(2);
+function impStatus(t,err){const el=$('#ist');if(el){el.className=err?'neg':'note';el.textContent=t||''}}
+function lastSrcDate(src){const t=today0();let m=null;for(const b of D.bs)if(b.src===src&&b.d&&b.d<=t&&(!m||b.d>m))m=b.d;return m}
+function vImport(){
+  const I=S.imp||(S.imp={st:'start'});
+  loadXLSX().catch(()=>{});
+  if(I.st==='preview')return vPreview();
+  $('#ttl').textContent='ייבוא';$('#sub').textContent='';
+  const ld=lastSrcDate('מקס');
+  let h='<section class="card"><div class="src"><span><b>מקס</b><small>'+(ld?'עד <span class="num">'+ld.getDate()+'.'+(ld.getMonth()+1)+'</span>':'')+'</small></span><span class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn pri" id="imail" type="button">מהמייל</button><label class="btn" for="ifile" role="button" tabindex="0">מקובץ</label><input type="file" id="ifile" accept=".xlsx,.xls" hidden></span></div></section>';
+  if(I.st==='pick'&&I.items)h+='<section class="card" style="padding-block:4px">'+I.items.map((it,j)=>'<div class="src click" data-pk="'+j+'" tabindex="0" role="button"><span><b>חיוב <span class="num">'+cmTxt(it.P.cm)+'</span></b><small><span class="num">'+dmy(it.got)+'</span></small></span><span class="note num">'+it.P.rows.length+'</span></div>').join('')+'</section>';
+  h+='<div class="row" style="min-height:24px;margin:4px"><span id="ist" class="'+(I.err?'neg':'note')+'" role="status">'+esc(I.msg||'')+'</span></div>';
+  $('#app').innerHTML=h;
+  $('#imail').onclick=()=>{
+    if(gOk())return fromMail();
+    gLogin().then(fromMail,e=>{I.msg=e.message;I.err=true;impStatus(I.msg,true)});
+  };
+  $('#ifile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)fromFile(f)};
+  for(const el of document.querySelectorAll('[data-pk]')){const go=()=>openPreview(I.items[+el.dataset.pk].P);el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter')go()}}
+}
+function impErr(e){const I=S.imp;I.st='start';I.msg=(e&&e.status)?errMsg(e):(e&&e.message)||String(e);I.err=true;if(S.view==='import')vImport()}
+async function fromFile(f){
+  const I=S.imp;I.msg='קורא את הקובץ…';I.err=false;impStatus(I.msg);
+  try{await loadXLSX();const P=parseMax(new Uint8Array(await f.arrayBuffer()),f.name);P.via='file';await openPreview(P)}
+  catch(e){impErr(e)}
+}
+async function fromMail(){
+  const I=S.imp;I.msg='מחפש מיילים ממקס…';I.err=false;impStatus(I.msg);
+  try{
+    await loadXLSX();
+    const l=await gapi('/messages?maxResults=6&q='+enc('from:'+MAX_FROM+' has:attachment newer_than:90d'));
+    const items=[];
+    for(const m of (l.messages||[])){
+      const d=await gapi('/messages/'+m.id+'?format=full');
+      const at=[];(function walk(p){if(p.filename&&p.body&&p.body.attachmentId&&/\.xlsx?$/i.test(p.filename))at.push(p);(p.parts||[]).forEach(walk)})(d.payload||{});
+      for(const p of at){
+        const j=await gapi('/messages/'+m.id+'/attachments/'+p.body.attachmentId);
+        let b=String(j.data||'').replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
+        const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+        try{const P=parseMax(u,p.filename);P.via='mail';items.push({P,got:new Date(+d.internalDate)})}catch(e){}
+      }
+    }
+    if(!items.length)throw new Error('לא מצאתי מייל ממקס עם דוח מ-90 הימים האחרונים.');
+    items.sort((a,b)=>cmS(b.P.cm).localeCompare(cmS(a.P.cm))||b.got-a.got);
+    if(items.length===1)return openPreview(items[0].P);
+    I.st='pick';I.items=items;I.msg='';I.err=false;vImport();
+  }catch(e){impErr(e)}
+}
+async function openPreview(P){
+  const I=S.imp;I.msg='בודק מול הגיליון…';I.err=false;impStatus(I.msg);
+  try{await prepImport(P);I.P=P;I.st='preview';I.all=false;I.oOld=false;I.oSkip=false;I.msg='';vImport()}
+  catch(e){impErr(e)}
+}
+function impRow(x,j){
+  return '<div class="tx click'+(x.skip?' skip':'')+'"'+(j!=null?' data-sk="'+j+'" tabindex="0" role="button" aria-pressed="'+x.skip+'"':'')+'><div class="ds">'+esc(x.desc)+'</div><div class="am num'+(x.amt<0?' pos':'')+'">'+(x.amt<0?'+':'-')+'₪'+new Intl.NumberFormat('he-IL',{maximumFractionDigits:2}).format(Math.abs(x.amt))+'</div><div class="mt2"><span class="num">'+x.d.getDate()+'.'+(x.d.getMonth()+1)+'</span>'+(x.inst?' · <span class="chip">תשלום '+(x.k?'<span class="num">'+x.k+'/'+x.n+'</span>':'')+'</span>':'')+(x.skip?' · <span class="chip">לא לייבא</span>':'')+'</div></div>';
+}
+function vPreview(){
+  const I=S.imp,P=I.P,R=P.rows;
+  const nw=R.filter(x=>x.st==='new'),old=R.filter(x=>x.st==='old'),add=nw.filter(x=>!x.skip),sk=nw.filter(x=>x.skip);
+  const c=P.cdate;
+  $('#ttl').innerHTML=esc(P.src)+' · חיוב <span class="num">'+c.getDate()+'.'+(c.getMonth()+1)+'.'+c.getFullYear()+'</span>';
+  $('#sub').textContent=P.via==='mail'?'מהמייל':'מקובץ';
+  let h='<section class="card"><div class="k3" style="cursor:default"><div><div class="l">חדשות</div><div class="v num">'+nw.length+'</div></div><div><div class="l">קיימות</div><div class="v num">'+old.length+'</div></div><div><div class="l">בתשלומים</div><div class="v num">'+nw.filter(x=>x.inst).length+'</div></div></div></section>';
+  if(P.gap.length)h+='<div class="chips">'+P.gap.map(g=>'<span class="chip2">חסר חיוב <span class="num">'+cmTxt(g)+'</span></span>').join('')+'</div>';
+  if(nw.length){
+    const L=I.all?nw:nw.slice(0,10);
+    h+='<section class="card" style="padding-block:4px" id="inw">'+L.map(x=>impRow(x,R.indexOf(x))).join('')+(nw.length>10?'<button class="more" id="iall">'+(I.all?'פחות':'עוד&nbsp;<span class="num">'+(nw.length-10)+'</span>')+'</button>':'')+'</section>';
+  }else h+='<section class="card"><p class="note" style="margin:0">אין תנועות חדשות.</p></section>';
+  const fold=(id,l,n,open)=>'<button class="fold" id="'+id+'" aria-expanded="'+open+'"><span>'+l+'</span><span class="num">'+n+'</span></button>';
+  h+='<section class="card" style="padding-block:0">'+fold('iold','קיימות',old.length,I.oOld)+(I.oOld?'<div>'+old.map(x=>impRow(x,null)).join('')+'</div>':'');
+  if(sk.length)h+='<div style="border-top:1px solid var(--line)">'+fold('iskp','לא לייבא',sk.length,I.oSkip)+(I.oSkip?'<div>'+sk.map(x=>impRow(x,R.indexOf(x))).join('')+'</div>':'')+'</div>';
+  h+='</section>';
+  const lbl=add.length?'ייבוא <span class="num">'+add.length+'</span> תנועות':sk.length?'שמירה':'';
+  h+='<div class="row" style="margin:8px 0">'+(lbl?'<button class="btn pri" id="igo" style="flex:1">'+lbl+'</button>':'')+'<button class="btn" id="ino"'+(lbl?'':' style="flex:1"')+'>'+(lbl?'ביטול':'סגירה')+'</button></div>';
+  h+='<div class="row" style="min-height:24px;margin:4px"><span id="ist" class="'+(I.err?'neg':'note')+'" role="status">'+esc(I.msg||'')+'</span></div>';
+  $('#app').innerHTML=h;
+  for(const el of document.querySelectorAll('[data-sk]')){const t=()=>{const x=R[+el.dataset.sk];x.skip=!x.skip;I.msg='';vPreview()};el.onclick=t;el.onkeydown=e=>{if(e.key==='Enter')t()}}
+  const a=$('#iall');if(a)a.onclick=()=>{I.all=!I.all;vPreview()};
+  $('#iold').onclick=()=>{I.oOld=!I.oOld;vPreview()};
+  const s=$('#iskp');if(s)s.onclick=()=>{I.oSkip=!I.oSkip;vPreview()};
+  $('#ino').onclick=()=>{S.imp={st:'start'};vImport()};
+  const g=$('#igo');if(g)g.onclick=async()=>{
+    g.disabled=true;I.msg='כותב לגיליון…';I.err=false;impStatus(I.msg);
+    try{
+      const added=await doImport(P);
+      S.impDone={src:P.src,cm:P.cm,n:added.length,sig:new Set(added.map(x=>sigOf(x.desc,x.d,x.amt)))};
+      S.imp={st:'start'};
+      await load({quiet:true,after:()=>{location.hash='impdone'}});
+    }catch(e){g.disabled=false;I.msg=e&&e.status?errMsg(e):e.message;I.err=true;impStatus(I.msg,true)}
+  };
+}
+function vImpDone(){
+  const I=S.impDone;if(!I){location.hash='month';return}
+  const list=D.rows.filter(r=>I.sig.has(sigOf(r.desc,r.d,r.exp-r.inc))).sort((a,b)=>(b.d||0)-(a.d||0));
+  S.clsOnly=new Set(list.map(r=>r.i));
+  $('#ttl').innerHTML='יובאו <span class="num">'+I.n+'</span> תנועות';
+  $('#sub').innerHTML=esc(I.src)+' · חיוב <span class="num">'+cmTxt(I.cm)+'</span>';
+  let h=clsCard();
+  if(list.length)h+='<section class="card" style="padding-block:4px" id="idl">'+list.map(txRow).join('')+'</section>';
+  h+='<div class="row" style="margin:8px 0 12px"><a class="btn" href="#month" style="flex:1;display:inline-flex;align-items:center;justify-content:center;text-decoration:none">סיום</a></div>';
+  $('#app').innerHTML=h;
+  const dl=$('#idl');if(dl)bindTx(dl);bindCls();
 }
 window.addEventListener('hashchange',route);
 $('#lo').onclick=logout;
