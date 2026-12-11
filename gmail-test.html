@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>בדיקה: קובץ מקס מהמייל</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+body{margin:16px;background:#F5F5F4;color:#1C1C1E;font:16px/1.5 Heebo,"Segoe UI",Arial,sans-serif}
+h1{font-size:20px;font-weight:500;margin:0 0 8px}
+.card{background:#fff;border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #E8E8EA;background:#fff;font:inherit;cursor:pointer;margin-top:6px}
+.pri{background:#1C1C1E;color:#fff;border-color:#1C1C1E}
+.err{color:#9A3412}.ok{color:#1F4FA8}
+small{color:#5F6066}
+.it{padding:10px 0;border-bottom:1px solid #E8E8EA}.it:last-child{border-bottom:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;white-space:nowrap}
+td{border-bottom:1px solid #E8E8EA;padding:4px 8px;text-align:right}
+tr.h td{font-weight:500;background:#EFEFF0}
+</style>
+</head>
+<body>
+<h1>בדיקה: קובץ מקס מהמייל</h1>
+<div class="card"><button class="pri" id="go">התחברות וחיפוש</button><div id="st" role="status"></div></div>
+<div id="out"></div>
+<script>
+const CID='647824238829-2utntkil3591vcd0f326hl2ok6d2nd84.apps.googleusercontent.com';
+const SCOPE='https://www.googleapis.com/auth/gmail.readonly';
+const G='https://gmail.googleapis.com/gmail/v1/users/me';
+const Q='has:attachment (filename:xlsx OR filename:xls) newer_than:30d';
+let tok=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st=(t,cls)=>{$('#st').innerHTML='<span class="'+(cls||'')+'">'+esc(t)+'</span>'};
+
+async function api(p){
+  const r=await fetch(G+p,{headers:{Authorization:'Bearer '+tok}});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(((j.error&&j.error.message)||'')+' ('+r.status+')');
+  return j;
+}
+$('#go').onclick=()=>{
+  if(!(window.google&&google.accounts&&google.accounts.oauth2)){st('ספריית ההתחברות של גוגל עוד לא נטענה. נסי שוב בעוד רגע.','err');return}
+  google.accounts.oauth2.initTokenClient({client_id:CID,scope:SCOPE,
+    callback:r=>{if(r&&r.access_token){tok=r.access_token;search()}else st('ההתחברות לא הושלמה'+(r&&r.error?': '+r.error:''),'err')},
+    error_callback:e=>st('ההתחברות נכשלה'+(e&&e.type?': '+e.type:''),'err')}).requestAccessToken();
+};
+function atts(p,a){
+  a=a||[];
+  if(p.filename&&p.body&&p.body.attachmentId&&/\.xlsx?$/i.test(p.filename))a.push(p);
+  (p.parts||[]).forEach(x=>atts(x,a));
+  return a;
+}
+async function search(){
+  st('מחפש מיילים עם קובץ אקסל מ-30 הימים האחרונים…');
+  try{
+    const l=await api('/messages?maxResults=10&q='+encodeURIComponent(Q));
+    const ms=l.messages||[];
+    if(!ms.length){st('לא נמצא מייל עם קובץ אקסל מ-30 הימים האחרונים.','err');return}
+    let h='<div class="card"><b>מיילים עם קובץ אקסל</b>';
+    for(const m of ms){
+      const d=await api('/messages/'+m.id+'?format=full');
+      const hd=n=>((d.payload.headers||[]).find(x=>x.name.toLowerCase()===n)||{}).value||'';
+      for(const p of atts(d.payload))
+        h+='<div class="it">'+esc(hd('subject'))+'<br><small>'+esc(hd('from'))+'<br>'+esc(hd('date'))+'<br>'+esc(p.filename)+'</small><br><button data-m="'+m.id+'" data-a="'+esc(p.body.attachmentId)+'">קריאת הקובץ</button></div>';
+    }
+    $('#out').innerHTML=h+'</div>';
+    st('החיבור למייל עובד.','ok');
+    for(const b of document.querySelectorAll('[data-a]'))b.onclick=()=>readAtt(b.dataset.m,b.dataset.a);
+  }catch(e){st('שגיאה: '+e.message,'err')}
+}
+async function readAtt(m,a){
+  st('מוריד וקורא את הקובץ…');
+  try{
+    const j=await api('/messages/'+m+'/attachments/'+a);
+    let b=j.data.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
+    const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const wb=XLSX.read(u,{type:'array'});
+    let h='';
+    for(const n of wb.SheetNames){
+      const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''});
+      const hi=rows.findIndex(r=>r.map(x=>String(x).trim()).includes('תאריך עסקה'));
+      const hdr=hi<0?[]:rows[hi].map(x=>String(x).trim());
+      const data=hi<0?[]:rows.slice(hi+1).filter(r=>/^\d{1,2}[-./]\d{1,2}[-./]\d{2,4}/.test(String(r[0]).trim()));
+      const ti=hdr.indexOf('סוג עסקה');
+      const inst=ti<0?0:data.filter(r=>String(r[ti]).includes('תשלומים')).length;
+      const show=(hi<0?rows.slice(0,8):rows.slice(0,hi).concat([rows[hi]],data.slice(0,6)));
+      h+='<div class="card"><b>'+esc(n)+'</b><br>'+(hi<0?'<span class="err">לא נמצאה שורת כותרות</span>':'<span class="ok">'+data.length+' תנועות · '+inst+' בתשלומים</span>');
+      h+='<div class="scroll"><table>'+show.map(r=>'<tr'+(r===rows[hi]?' class="h"':'')+'>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table></div></div>';
+    }
+    $('#out').insertAdjacentHTML('beforeend',h);
+    st('הקובץ נקרא.','ok');
+  }catch(e){st('לא הצלחתי לקרוא את הקובץ: '+e.message,'err')}
+}
+</script>
+</body>
+</html>
