@@ -990,7 +990,7 @@ function fxParse(v){const c=(r,k)=>num(((v||[])[r]||[])[k]);D.fx={wE:c(1,1),iE:c
 function fxCard(){
   if(!D.fx)return '';
   let h='<form id="fxf" autocomplete="off"><section class="card"><h2 style="margin-bottom:4px">מט״ח</h2>';
-  for(const [k,,l,cur] of FX)h+='<div class="fxr"><label class="lb" for="fx_'+k+'">'+l+'</label><input id="fx_'+k+'" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" enterkeyhint="next"></div>';
+  for(const [k,,l,cur] of FX)h+='<div class="fxr"><label class="lb" for="fx_'+k+'">'+l+'</label><input id="fx_'+k+'" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" enterkeyhint="done"></div>';
   h+='<div class="fxr"><span class="lb">סה״כ</span><span class="am" id="fxt">'+ils(D.fx.tot)+'</span></div>';
   return h+'</section><div class="row note" style="margin:0 0 12px;min-height:22px"><span id="fxs" role="status"></span></div></form>';
 }
@@ -1009,8 +1009,8 @@ function fxBind(){
         $('#fxs').textContent='נשמר '+new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}
       catch(e){$('#fxs').textContent='לא נשמר: '+errMsg(e);fmt()}};
   }
-  ins.forEach((inp,i)=>{if(i===ins.length-1)inp.setAttribute('enterkeyhint','done');
-    inp.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.keyCode!==13)return;e.preventDefault();const nx=ins[i+1];if(nx)nx.focus();else inp.blur()})});
+  /* keyboard ✓ saves the field (on blur) and closes the keyboard; it does not move to the next field */
+  for(const inp of ins)inp.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.keyCode!==13)return;e.preventDefault();inp.blur()});
   const f=$('#fxf');if(f)f.onsubmit=e=>e.preventDefault();
 }
 function vCash(){
