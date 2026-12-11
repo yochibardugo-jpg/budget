@@ -84,6 +84,10 @@ label.btn{display:inline-flex;align-items:center;justify-content:center}
 .opt[aria-pressed=true]{border:2px solid var(--pri);background:var(--soft);font-weight:500}
 .fold{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;border:0;background:none;color:var(--mute);cursor:pointer;font-size:15px;padding:0}
 
+.sub{margin-top:8px;padding-inline-start:12px;border-inline-start:2px solid var(--soft)}
+.sub .lrow{font-size:15px;gap:4px;padding:6px 0}.sub .lrow .h>span:last-child{font-size:14px}.sub .track.t8{height:6px;border-radius:3px}
+.sub .kv{font-size:15px;padding:6px 0}.sub .kv>span:last-child{font-size:14px;font-weight:400!important}
+
 /* bars */
 .track{position:relative;height:10px;border-radius:5px;background:var(--track)}
 .track.t8{height:8px;border-radius:4px}.track.t14{height:14px;border-radius:7px}
@@ -580,15 +584,18 @@ function vMonth(){
   h+='<div class="kv" style="margin-top:6px"><span>פנסיה והשתלמות</span>'+ils(a.save)+'</div>'+(a.kas?'<div class="kv"><span>לכספית</span>'+sgn(a.kas)+'</div>':'')+'</div></section>';
   // everyday
   h+='<section class="card"><button class="more" data-ov="v" style="display:block;color:inherit;font-weight:400;padding:0;text-align:start" aria-expanded="'+!!S.ov.v+'"><div class="hd" style="margin-bottom:8px"><h2>שוטפות</h2><span class="s'+(P.vA>P.vB?' neg':'')+'">'+ils(P.vA)+' / '+ils(P.vB)+'</span></div>'+trk(pct(P.vA,P.vB),P.vA>P.vB?'over':'',cur?mark:null,'t8')+'</button>';
-  if(S.ov.v)h+='<div style="margin-top:8px">'+P.v.map(x=>lrow(x.n,x.act,x.bud,mark)).join('')+'</div>';
+  if(S.ov.v)h+='<div class="sub">'+P.v.map(x=>lrow(x.n,x.act,x.bud,mark)).join('')+'</div>';
   h+='</section>';
   // fixed
   h+='<section class="card"><button class="more" data-ov="f" style="display:block;color:inherit;font-weight:400;padding:0;text-align:start" aria-expanded="'+!!S.ov.f+'"><div class="hd" style="margin-bottom:8px"><h2>קבועות</h2><span class="s">'+ils(P.fA)+' / '+ils(P.fB)+'</span></div>'+trk(pct(P.fA,P.fB),'f2',null,'t8')+'</button>';
-  if(S.ov.f)h+='<div style="margin-top:8px">'+P.f.map(x=>lrow(x.n,x.act,x.bud,null)).join('')+'</div>';
+  if(S.ov.f)h+='<div class="sub">'+P.f.map(x=>lrow(x.n,x.act,x.bud,null)).join('')+'</div>';
   h+='</section>';
   // accumulating
-  if(P.acc.length){h+='<section class="card"><div class="hd" style="margin-bottom:2px"><h2>מצטברים</h2><span class="s">מתחילת השנה</span></div>';
-    h+=P.acc.map(x=>'<div class="kv click" data-c="'+esc(x.n)+'" tabindex="0" role="button"><span>'+esc(x.n)+'</span><span class="'+(x.bal<0?'neg':'note')+'" style="font-weight:500">'+(x.bal<0?sgn(-x.bal):'נשאר '+ils(x.bal))+'</span></div>').join('')+'</section>'}
+  /* accumulating: spent since January against the budget built up so far, one bar; tap opens the lines */
+  if(P.acc.length){const aA=P.acc.reduce((t,x)=>t+x.act,0),aB=P.acc.reduce((t,x)=>t+x.cap,0),aO=aA>aB;
+    h+='<section class="card"><button class="more" data-ov="a" style="display:block;color:inherit;font-weight:400;padding:0;text-align:start" aria-expanded="'+!!S.ov.a+'"><div class="hd" style="margin-bottom:8px"><h2>מצטברים</h2><span class="s'+(aO?' neg':'')+'">'+ils(aA)+' / '+ils(aB)+'</span></div>'+trk(pct(aA,aB),aO?'over':'f2',null,'t8')+'</button>';
+    if(S.ov.a)h+='<div class="sub">'+P.acc.map(x=>'<div class="kv click" data-c="'+esc(x.n)+'" tabindex="0" role="button"><span>'+esc(x.n)+'</span><span class="'+(x.bal<0?'neg':'note')+'">'+(x.bal<0?sgn(-x.bal):'נשאר '+ils(x.bal))+'</span></div>').join('')+'</div>';
+    h+='</section>'}
   // income
   const inc=Object.keys(D.meta).filter(n=>D.meta[n].type==='הכנסה'&&D.meta[n].on).map(n=>({n,act:(a.cats[n]||{}).inc||0,bud:D.bud[n]||0})).filter(x=>x.act||x.bud).sort((p,q)=>q.act-p.act);
   const pi=D.plan&&D.plan.inc;
@@ -728,11 +735,11 @@ function editTx(r){
 const isoToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function moneyInput(id,val){return '<input type="text" id="'+id+'" inputmode="decimal" autocomplete="off" spellcheck="false" enterkeyhint="done" value="'+esc(val)+'" style="direction:ltr;text-align:left;font-size:18px"><div class="calc1" id="'+id+'_c" aria-live="polite"></div>'}
 function bindMoney(id,sym){const inp=$('#'+id),out=$('#'+id+'_c');const f=()=>{const t=calcNorm(inp.value);if(!/[+\-*/(]/.test(t.replace(/^[=-]/,''))){out.textContent='';return}const v=calcEval(t);out.innerHTML=v==null?'':'= '+(sym||'₪')+'<span class="num">'+nf.format(Math.round(v))+'</span>'};inp.oninput=f;f()}
-/* keyboard ✓/Enter: go to the next field, and from the last one to the save button (never saves by itself) */
+/* keyboard ✓ does not move to the next field: with one field it saves, with several it closes the keyboard */
 function enterNext(inputs,btn){
-  inputs.forEach((inp,i)=>{inp.setAttribute('enterkeyhint',i<inputs.length-1?'next':'done');
+  inputs.forEach(inp=>{inp.setAttribute('enterkeyhint','done');
     inp.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.keyCode!==13)return;e.preventDefault();
-      const nx=inputs[i+1];if(nx){nx.focus();nx.scrollIntoView({block:'center',behavior:'smooth'})}else{inp.blur();btn.focus();btn.scrollIntoView({block:'center',behavior:'smooth'})}})});
+      if(inputs.length===1){inp.blur();btn.click()}else inp.blur()})});
 }
 function readMoney(id){const t=calcNorm($('#'+id).value);if(t==='')return null;return calcEval(t)}
 
@@ -1065,10 +1072,10 @@ function vCash(){
       setTimeout(()=>{if(S.cfNeed&&!cfInForm()&&S.view==='cashflow'){S.cfNeed=false;vCash();cfResults()}},300)};
     inp.oninput=()=>{S.cfv[k]=inp.value;S.cfDirty=true;show(k,true)}}
   for(const b of document.querySelectorAll('[data-fx]'))b.onmousedown=e=>e.preventDefault(),b.onclick=()=>{const k=b.dataset.fx,inp=$('#cf_'+k),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);inp.setAttribute('inputmode',on?'text':'decimal');S.cfSkip=k;inp.blur();inp.focus()};
-  /* keyboard ✓/Enter moves to the next field (leaving the field saves it); on the last field it closes the keyboard */
+  /* keyboard ✓ saves the field (leaving it saves) and closes the keyboard; it does not move to the next field */
   const ins=[...document.querySelectorAll('#cff .fld input')];
-  ins.forEach((inp,i)=>{inp.setAttribute('enterkeyhint',i<ins.length-1?'next':'done');
-    inp.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.keyCode!==13)return;e.preventDefault();const nx=ins[i+1];if(nx){nx.focus();nx.scrollIntoView({block:'center',behavior:'smooth'})}else inp.blur()})});
+  ins.forEach(inp=>{inp.setAttribute('enterkeyhint','done');
+    inp.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.keyCode!==13)return;e.preventDefault();inp.blur()})});
   $('#cff').onsubmit=e=>e.preventDefault();
 }
 /* ---------- import: Max report from Gmail or from a file ---------- */
