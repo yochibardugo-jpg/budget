@@ -77,6 +77,8 @@ select,input[type=text],input[type=search],textarea{min-height:46px;border-radiu
 .src:last-child{border-bottom:0}.src b{font-weight:500;font-size:17px}.src small{display:block;font-size:14px;color:var(--mute)}
 label.btn{display:inline-flex;align-items:center;justify-content:center}
 .tx.skip{opacity:.45}.tx.skip .ds,.tx.skip .am{text-decoration:line-through}
+.tx.ix{grid-template-columns:minmax(0,1fr) auto 40px}.tx.ix .mt2{grid-column:1/3}
+.tx.ix .ed{grid-row:1/3;grid-column:3;align-self:center;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--mute);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .fold{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;border:0;background:none;color:var(--mute);cursor:pointer;font-size:15px;padding:0}
 
 /* bars */
@@ -1106,7 +1108,9 @@ function cellDate(v){
   const m=/^(\d{1,2})[-./](\d{1,2})[-./](\d{2,4})/.exec(String(v==null?'':v).trim());if(!m)return null;
   let y=+m[3];if(y<100)y+=2000;const d=new Date(y,m[2]-1,+m[1]);return isNaN(d)?null:d;
 }
-/* Max "עסקאות במועד החיוב": charge month above the header row; installments get the 11th of the charge month (Yochi's rule) */
+/* Max "עסקאות במועד החיוב": charge month above the header row. An installment is dated the day after the charge day,
+   in the month before the charge (the billing cycle it belongs to): payment 7 charged 10.12 → 11.11 (Yochi's rule).
+   amt = expense (negative = credit), as everywhere in the import. Only posted rows (with a charge amount) are read. */
 function parseMax(u,file){
   const wb=XLSX.read(u,{type:'array',cellDates:true});
   for(const sn of wb.SheetNames){
@@ -1128,19 +1132,75 @@ function parseMax(u,file){
       const inst=!!im||(iT>=0&&tr(r[iT]).includes('תשלומים'));
       const cd=iC>=0?cellDate(r[iC]):null;if(cd&&!cdate)cdate=cd;
       const chg=cd?{y:cd.getFullYear(),m:cd.getMonth()+1}:cm;
-      out.push({td,d:inst&&chg?new Date(chg.y,chg.m-1,11):td,desc:normD(r[iN]),amt,inst,k:im?+im[1]:0,n:im?+im[2]:0,chg});
+      out.push({td,d:inst&&chg?new Date(chg.y,chg.m-2,(cd?cd.getDate():D.credit||10)+1):td,desc:normD(r[iN]),amt,inst,k:im?+im[1]:0,n:im?+im[2]:0,chg});
     }
     if(!cm&&cdate)cm={y:cdate.getFullYear(),m:cdate.getMonth()+1};
     if(!cm)throw new Error('לא מצאתי בקובץ את חודש החיוב.');
-    return {src:'מקס',file,cm,cdate:cdate||new Date(cm.y,cm.m-1,D.credit||10),rows:out};
+    return {src:'מקס',kind:'card',file,cm,cdate:cdate||new Date(cm.y,cm.m-1,D.credit||10),rows:out};
   }
-  throw new Error('זה לא נראה כמו דוח של מקס.');
+  throw new Error('לא זיהיתי את הקובץ: הוא לא נראה כמו דוח של מקס, ישראכרט או מזרחי.');
+}
+const HMN=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+/* Isracard "פירוט עסקאות": "דצמבר 2026", "לחיוב ב-15.12", then "עסקאות למועד חיוב" with its header row.
+   Reading stops at the total or at a section of transactions not yet posted. */
+function parseIsracard(wb,file){
+  for(const sn of wb.SheetNames){
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});
+    const hi=rows.findIndex(r=>{const c=r.map(x=>tr(x));return c.includes('תאריך רכישה')&&c.includes('שם בית עסק')});
+    if(hi<0)continue;
+    const h=rows[hi].map(x=>tr(x)),ix=k=>h.indexOf(k);
+    const iD=ix('תאריך רכישה'),iN=ix('שם בית עסק'),iA=ix('סכום חיוב'),iR=ix('פירוט נוסף');
+    if(iA<0)throw new Error('בקובץ אין עמודת "סכום חיוב".');
+    let cm=null,cday=0,cmon=0;
+    for(const r of rows.slice(0,hi))for(const c of r){const t=normD(c);
+      const m=new RegExp('^('+HMN.join('|')+')\\s+(\\d{4})$').exec(t);if(m)cm={y:+m[2],m:HMN.indexOf(m[1])+1};
+      const q=/לחיוב ב-?\s*(\d{1,2})\.(\d{1,2})/.exec(t);if(q){cday=+q[1];cmon=+q[2]}}
+    if(!cm)throw new Error('לא מצאתי בקובץ את חודש החיוב.');
+    if(!cday)cday=15;
+    const cdate=new Date(cm.y,(cmon||cm.m)-1,cday),out=[];
+    for(const r of rows.slice(hi+1)){
+      const first=normD(r[0]);
+      if(/סה"?כ|טרם|לא נקלט|ממתינ/.test(first))break;
+      const td=cellDate(r[iD]);if(!td)continue;
+      const a=r[iA];if(a===''||a==null)continue;
+      const amt=Math.round(num(a)*100)/100;
+      const im=/תשלום\s*(\d+)\s*מתוך\s*(\d+)/.exec(iR>=0?String(r[iR]):''),inst=!!im;
+      out.push({td,d:inst?new Date(cm.y,cm.m-2,cday+1):td,desc:normD(r[iN]),amt,inst,k:im?+im[1]:0,n:im?+im[2]:0,chg:cm});
+    }
+    return {src:'ישראכרט',kind:'card',file,cm,cdate,rows:out};
+  }
+  return null;
+}
+/* Mizrahi "יתרה ותנועות בחשבון" (HTML saved as .xls): the "תנועות אחרונות" table only.
+   "תנועות היום" are not final and are not read. amt = debit − credit. */
+function parseMizrahi(text,file){
+  const doc=new DOMParser().parseFromString(text,'text/html');
+  const rows=[...doc.querySelectorAll('tr')].map(tr=>[...tr.children].map(td=>normD(td.textContent)));
+  const hi=rows.findIndex(r=>r.includes('סוג תנועה')&&r.includes('זכות')&&r.includes('חובה')&&r.includes('תאריך'));
+  if(hi<0)return null;
+  const h=rows[hi],iD=h.indexOf('תאריך'),iN=h.indexOf('סוג תנועה'),iC=h.indexOf('זכות'),iB=h.indexOf('חובה'),out=[];
+  for(const r of rows.slice(hi+1)){
+    if(r.some(c=>c.startsWith('תנועות היום')))break;
+    const td=cellDate(r[iD]);if(!td)continue;
+    const amt=Math.round((num(r[iB])-num(r[iC]))*100)/100;if(!amt)continue;
+    out.push({td,d:td,desc:normD(r[iN]),amt,inst:false,k:0,n:0,chg:null});
+  }
+  return {src:'מזרחי',kind:'bank',file,cm:null,cdate:null,rows:out};
+}
+/* finds the source from the file's content */
+function parseAny(u,file){
+  let i=0;if(u[0]===0xEF&&u[1]===0xBB&&u[2]===0xBF)i=3;while(i<u.length&&/\s/.test(String.fromCharCode(u[i])))i++;
+  if(u[i]===0x3C){const P=parseMizrahi(new TextDecoder('utf-8').decode(u),file);if(P)return P;throw new Error('לא זיהיתי את הקובץ.')}
+  const wb=XLSX.read(u,{type:'array',cellDates:true});
+  const P=parseIsracard(wb,file);if(P)return P;
+  return parseMax(u,file);
 }
 const impKey=(src,x)=>[src,iso(x.td),x.desc,x.amt.toFixed(2),x.inst?x.k+'/'+x.n:'',x.chg?cmS(x.chg):''].join('|');
 
 /* reads the sheet again and marks each file row new or existing:
    1) same import key in Transactions_Base N, 2) a key skipped before (Import_Log), 3) older rows without a key:
    same source, description and amount, same date (installments: same month). One sheet row answers one file row. */
+const R0=P=>P.rows.length>0;
 async function prepImport(P){
   const [base,logR]=await Promise.all([gv('Transactions_Base!A2:N'),gv('Import_Log!A2:J').catch(()=>[])]);
   const log=logR.map(r=>({at:r[0],type:tr(r[1]),src:tr(r[2]),cm:tr(r[3]),key:r[9]||''}));
@@ -1153,7 +1213,8 @@ async function prepImport(P){
     x.key=impKey(P.src,x);x.st='new';x.skip=false;
     if((keyed.get(x.key)||0)>0){keyed.set(x.key,keyed.get(x.key)-1);x.st='old';continue}
     if((skipK.get(x.key)||0)>0){skipK.set(x.key,skipK.get(x.key)-1);x.st='old';continue}
-    const c=pool.find(p=>!p.used&&p.b.dn===x.desc&&Math.abs(p.b.v-x.amt)<0.005&&(x.inst?sameM(p.b.d,x.d):p.b.d&&p.b.d.getTime()===x.td.getTime()));
+    const ok=p=>!p.used&&Math.abs(p.b.v-x.amt)<0.005&&(x.inst?sameM(p.b.d,x.d):p.b.d&&p.b.d.getTime()===x.td.getTime());
+    const c=pool.find(p=>ok(p)&&p.b.dn===x.desc)||pool.find(p=>ok(p)&&p.b.dn.startsWith(x.desc+' '));
     if(c){c.used=true;x.st='old'}
   }
   /* gap: charge months after the last one imported (Import_Log) that are missing before this file */
@@ -1162,6 +1223,10 @@ async function prepImport(P){
   if(done.length){const last=done[done.length-1];let y=+last.slice(0,4),m=+last.slice(5);
     for(let i=0;i<24;i++){m++;if(m>12){m=1;y++}const c={y,m};if(cmS(c)>=cmS(P.cm))break;P.gap.push(c)}}
   P.lastDone=done.length?done[done.length-1]:'';
+  /* bank: the report covers about a month back; a gap when it starts after the source's last row in the sheet */
+  P.gapD=null;
+  if(P.kind==='bank'&&R0(P)){const t=today0();let last=null;for(const b of bs)if(b.src===P.src&&b.d&&b.d<=t&&(!last||b.d>last))last=b.d;
+    const first=new Date(Math.min(...P.rows.map(x=>x.td.getTime())));if(last&&first>last)P.gapD={from:last,to:first}}
   P.prepped=true;return P;
 }
 
@@ -1177,12 +1242,13 @@ async function doImport(P){
       {range:'Transactions_Base!N'+s+':N'+e,values:add.map(x=>[x.key])}]})});
     await api('/values:batchUpdate',{method:'POST',body:JSON.stringify({valueInputOption:'USER_ENTERED',data:[
       {range:'Transactions_Base!A'+s+':A'+e,values:add.map(x=>[dmy0(x.d)])},
-      {range:'Transactions_Base!C'+s+':C'+e,values:add.map(x=>[x.amt])}]})});
+      {range:'Transactions_Base!C'+s+':C'+e,values:add.map(x=>[P.kind==='bank'&&x.amt<0?'':x.amt])},
+      {range:'Transactions_Base!D'+s+':D'+e,values:add.map(x=>[P.kind==='bank'&&x.amt<0?-x.amt:''])}]})});
   }
   const now=new Date(),at=iso(now)+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-  const tds=P.rows.map(x=>x.td.getTime()),from=iso(new Date(Math.min(...tds))),to=iso(new Date(Math.max(...tds)));
-  const L=[[at,'ייבוא',P.src,cmS(P.cm),P.file,from,to,add.length,P.rows.filter(x=>x.st==='old').length,'']];
-  for(const x of skp)L.push([at,'דילוג',P.src,cmS(P.cm),P.file,iso(x.td),iso(x.td),'','',x.key]);
+  const tds=P.rows.length?P.rows.map(x=>x.td.getTime()):[Date.now()],from=iso(new Date(Math.min(...tds))),to=iso(new Date(Math.max(...tds)));
+  const L=[[at,'ייבוא',P.src,P.cm?cmS(P.cm):'',P.file,from,to,add.length,P.rows.filter(x=>x.st==='old').length,'']];
+  for(const x of skp)L.push([at,'דילוג',P.src,P.cm?cmS(P.cm):'',P.file,iso(x.td),iso(x.td),'','',x.key]);
   try{await av('Import_Log!A:J',L,'RAW')}
   catch(e){throw new Error((add.length?'התנועות נכתבו, אבל ':'')+'הרישום ב-Import_Log נכשל: '+errMsg(e))}
   return add;
@@ -1197,8 +1263,11 @@ function vImport(){
   loadXLSX().catch(()=>{});
   if(I.st==='preview')return vPreview();
   $('#ttl').textContent='ייבוא';$('#sub').textContent='';
-  const ld=lastSrcDate('מקס');
-  let h='<section class="card"><div class="src"><span><b>מקס</b><small>'+(ld?'עד <span class="num">'+ld.getDate()+'.'+(ld.getMonth()+1)+'</span>':'')+'</small></span><span class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn pri" id="imail" type="button">מהמייל</button><label class="btn" for="ifile" role="button" tabindex="0">מקובץ</label><input type="file" id="ifile" accept=".xlsx,.xls" hidden></span></div></section>';
+  const upto=s=>{const d=lastSrcDate(s);return d?'עד <span class="num">'+d.getDate()+'.'+(d.getMonth()+1)+'</span>':''};
+  const fileBtn=(id,s)=>'<label class="btn" for="'+id+'" role="button" tabindex="0">מקובץ</label><input type="file" id="'+id+'" data-src="'+s+'" accept=".xlsx,.xls,.html,.htm" hidden>';
+  let h='<section class="card"><div class="src"><span><b>מקס</b><small>'+upto('מקס')+'</small></span><span class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn pri" id="imail" type="button">מהמייל</button>'+fileBtn('ifile','מקס')+'</span></div>';
+  h+='<div class="src"><span><b>מזרחי</b><small>'+upto('מזרחי')+'</small></span>'+fileBtn('ifm','מזרחי')+'</div>';
+  h+='<div class="src"><span><b>ישראכרט</b><small>'+upto('ישראכרט')+'</small></span>'+fileBtn('ifi','ישראכרט')+'</div></section>';
   if(I.st==='pick'&&I.items)h+='<section class="card" style="padding-block:4px">'+I.items.map((it,j)=>'<div class="src click" data-pk="'+j+'" tabindex="0" role="button"><span><b>חיוב <span class="num">'+cmTxt(it.P.cm)+'</span></b><small><span class="num">'+dmy(it.got)+'</span></small></span><span class="note num">'+it.P.rows.length+'</span></div>').join('')+'</section>';
   h+='<div class="row" style="min-height:24px;margin:4px"><span id="ist" class="'+(I.err?'neg':'note')+'" role="status">'+esc(I.msg||'')+'</span></div>';
   $('#app').innerHTML=h;
@@ -1206,13 +1275,17 @@ function vImport(){
     if(gOk())return fromMail();
     gLogin().then(fromMail,e=>{I.msg=e.message;I.err=true;impStatus(I.msg,true)});
   };
-  $('#ifile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)fromFile(f)};
+  for(const inp of document.querySelectorAll('input[type=file][data-src]'))inp.onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)fromFile(f,inp.dataset.src)};
+  for(const l of document.querySelectorAll('label.btn[for]'))l.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();l.click()}};
   for(const el of document.querySelectorAll('[data-pk]')){const go=()=>openPreview(I.items[+el.dataset.pk].P);el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter')go()}}
 }
 function impErr(e){const I=S.imp;I.st='start';I.msg=(e&&e.status)?errMsg(e):(e&&e.message)||String(e);I.err=true;if(S.view==='import')vImport()}
-async function fromFile(f){
+async function fromFile(f,want){
   const I=S.imp;I.msg='קורא את הקובץ…';I.err=false;impStatus(I.msg);
-  try{await loadXLSX();const P=parseMax(new Uint8Array(await f.arrayBuffer()),f.name);P.via='file';await openPreview(P)}
+  try{await loadXLSX();const P=parseAny(new Uint8Array(await f.arrayBuffer()),f.name);
+    if(want&&P.src!==want)throw new Error('זה דוח של '+P.src+', לא של '+want+'.');
+    if(!P.rows.length)throw new Error('אין בקובץ תנועות סופיות.');
+    P.via='file';await openPreview(P)}
   catch(e){impErr(e)}
 }
 async function fromMail(){
@@ -1242,17 +1315,26 @@ async function openPreview(P){
   try{await prepImport(P);I.P=P;I.st='preview';I.all=false;I.oOld=false;I.oSkip=false;I.msg='';vImport()}
   catch(e){impErr(e)}
 }
+const PEN='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>';
 function impRow(x,j){
-  return '<div class="tx click'+(x.skip?' skip':'')+'"'+(j!=null?' data-sk="'+j+'" tabindex="0" role="button" aria-pressed="'+x.skip+'"':'')+'><div class="ds">'+esc(x.desc)+'</div><div class="am num'+(x.amt<0?' pos':'')+'">'+(x.amt<0?'+':'-')+'₪'+new Intl.NumberFormat('he-IL',{maximumFractionDigits:2}).format(Math.abs(x.amt))+'</div><div class="mt2"><span class="num">'+x.d.getDate()+'.'+(x.d.getMonth()+1)+'</span>'+(x.inst?' · <span class="chip">תשלום '+(x.k?'<span class="num">'+x.k+'/'+x.n+'</span>':'')+'</span>':'')+(x.skip?' · <span class="chip">לא לייבא</span>':'')+'</div></div>';
+  const ed=j!=null&&!x.skip;
+  return '<div class="tx click'+(ed?' ix':'')+(x.skip?' skip':'')+'"'+(j!=null?' data-sk="'+j+'" tabindex="0" role="button" aria-pressed="'+x.skip+'"':'')+'><div class="ds">'+esc(x.desc)+'</div>'+(ed?'<button class="ed" type="button" data-ed="'+j+'" aria-label="עריכת תיאור">'+PEN+'</button>':'')+'<div class="am num'+(x.amt<0?' pos':'')+'">'+(x.amt<0?'+':'-')+'₪'+new Intl.NumberFormat('he-IL',{maximumFractionDigits:2}).format(Math.abs(x.amt))+'</div><div class="mt2"><span class="num">'+x.d.getDate()+'.'+(x.d.getMonth()+1)+'</span>'+(x.inst?' · <span class="chip">תשלום '+(x.k?'<span class="num">'+x.k+'/'+x.n+'</span>':'')+'</span>':'')+(x.skip?' · <span class="chip">לא לייבא</span>':'')+'</div></div>';
+}
+function editImpDesc(x){
+  openDlg('<div class="row"><h2 class="sp">תיאור</h2><button class="btn" data-close>ביטול</button></div><div class="f"><input type="text" id="idesc" value="'+esc(x.desc)+'" enterkeyhint="done" autocomplete="off"></div><div class="row"><button class="btn pri" id="idsave">שמירה</button></div>');
+  const inp=$('#idesc');inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);
+  const save=()=>{const v=normD(inp.value);if(v)x.desc=v;closeDlg();vPreview()};
+  $('#idsave').onclick=save;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save()}};
 }
 function vPreview(){
   const I=S.imp,P=I.P,R=P.rows;
   const nw=R.filter(x=>x.st==='new'),old=R.filter(x=>x.st==='old'),add=nw.filter(x=>!x.skip),sk=nw.filter(x=>x.skip);
-  const c=P.cdate;
-  $('#ttl').innerHTML=esc(P.src)+' · חיוב <span class="num">'+c.getDate()+'.'+(c.getMonth()+1)+'.'+c.getFullYear()+'</span>';
+  const c=P.cdate,mx=new Date(Math.max(...R.map(x=>x.td.getTime())));
+  $('#ttl').innerHTML=esc(P.src)+(c?' · חיוב <span class="num">'+c.getDate()+'.'+(c.getMonth()+1)+'.'+c.getFullYear()+'</span>':' · עד <span class="num">'+mx.getDate()+'.'+(mx.getMonth()+1)+'.'+mx.getFullYear()+'</span>');
   $('#sub').textContent=P.via==='mail'?'מהמייל':'מקובץ';
-  let h='<section class="card"><div class="k3" style="cursor:default"><div><div class="l">חדשות</div><div class="v num">'+nw.length+'</div></div><div><div class="l">קיימות</div><div class="v num">'+old.length+'</div></div><div><div class="l">בתשלומים</div><div class="v num">'+nw.filter(x=>x.inst).length+'</div></div></div></section>';
-  if(P.gap.length)h+='<div class="chips">'+P.gap.map(g=>'<span class="chip2">חסר חיוב <span class="num">'+cmTxt(g)+'</span></span>').join('')+'</div>';
+  let h='<section class="card"><div class="k3" style="cursor:default"><div><div class="l">חדשות</div><div class="v num">'+nw.length+'</div></div><div><div class="l">קיימות</div><div class="v num">'+old.length+'</div></div>'+(P.kind==='bank'?'<div><div class="l">לא לייבא</div><div class="v num">'+sk.length+'</div></div>':'<div><div class="l">בתשלומים</div><div class="v num">'+nw.filter(x=>x.inst).length+'</div></div>')+'</div></section>';
+  const dm=d=>d.getDate()+'.'+(d.getMonth()+1);
+  if(P.gap.length||P.gapD)h+='<div class="chips">'+P.gap.map(g=>'<span class="chip2">חסר חיוב <span class="num">'+cmTxt(g)+'</span></span>').join('')+(P.gapD?'<span class="chip2">פער <span class="num">'+dm(P.gapD.from)+'–'+dm(P.gapD.to)+'</span></span>':'')+'</div>';
   if(nw.length){
     const L=I.all?nw:nw.slice(0,10);
     h+='<section class="card" style="padding-block:4px" id="inw">'+L.map(x=>impRow(x,R.indexOf(x))).join('')+(nw.length>10?'<button class="more" id="iall">'+(I.all?'פחות':'עוד&nbsp;<span class="num">'+(nw.length-10)+'</span>')+'</button>':'')+'</section>';
@@ -1265,7 +1347,8 @@ function vPreview(){
   h+='<div class="row" style="margin:8px 0">'+(lbl?'<button class="btn pri" id="igo" style="flex:1">'+lbl+'</button>':'')+'<button class="btn" id="ino"'+(lbl?'':' style="flex:1"')+'>'+(lbl?'ביטול':'סגירה')+'</button></div>';
   h+='<div class="row" style="min-height:24px;margin:4px"><span id="ist" class="'+(I.err?'neg':'note')+'" role="status">'+esc(I.msg||'')+'</span></div>';
   $('#app').innerHTML=h;
-  for(const el of document.querySelectorAll('[data-sk]')){const t=()=>{const x=R[+el.dataset.sk];x.skip=!x.skip;I.msg='';vPreview()};el.onclick=t;el.onkeydown=e=>{if(e.key==='Enter')t()}}
+  for(const el of document.querySelectorAll('[data-sk]')){const t=e=>{if(e&&e.target.closest('[data-ed]'))return;const x=R[+el.dataset.sk];x.skip=!x.skip;I.msg='';vPreview()};el.onclick=t;el.onkeydown=e=>{if(e.key==='Enter'&&e.target===el)t()}}
+  for(const b of document.querySelectorAll('[data-ed]'))b.onclick=e=>{e.stopPropagation();editImpDesc(R[+b.dataset.ed])};
   const a=$('#iall');if(a)a.onclick=()=>{I.all=!I.all;vPreview()};
   $('#iold').onclick=()=>{I.oOld=!I.oOld;vPreview()};
   const s=$('#iskp');if(s)s.onclick=()=>{I.oSkip=!I.oSkip;vPreview()};
@@ -1285,7 +1368,7 @@ function vImpDone(){
   const list=D.rows.filter(r=>I.sig.has(sigOf(r.desc,r.d,r.exp-r.inc))).sort((a,b)=>(b.d||0)-(a.d||0));
   S.clsOnly=new Set(list.map(r=>r.i));
   $('#ttl').innerHTML='יובאו <span class="num">'+I.n+'</span> תנועות';
-  $('#sub').innerHTML=esc(I.src)+' · חיוב <span class="num">'+cmTxt(I.cm)+'</span>';
+  $('#sub').innerHTML=esc(I.src)+(I.cm?' · חיוב <span class="num">'+cmTxt(I.cm)+'</span>':'');
   let h=clsCard();
   if(list.length)h+='<section class="card" style="padding-block:4px" id="idl">'+list.map(txRow).join('')+'</section>';
   h+='<div class="row" style="margin:8px 0 12px"><a class="btn" href="#month" style="flex:1;display:inline-flex;align-items:center;justify-content:center;text-decoration:none">סיום</a></div>';
