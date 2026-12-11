@@ -173,6 +173,11 @@ table.mt{width:100%;border-collapse:collapse;font-size:15px}
 .ev .lb small{font-size:14px;color:var(--mute)}
 .ev .am{text-align:left;font-size:17px}
 .ev input{width:100%;text-align:left;direction:ltr;font-size:17px;min-height:44px;padding:6px 10px}
+.fxr{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:center;min-height:52px;border-bottom:1px solid var(--line)}
+.fxr:last-child{border-bottom:0}
+.fxr .lb{font-size:15px}
+.fxr input{width:100%;text-align:left;direction:ltr;font-size:17px;min-height:44px;padding:6px 10px}
+.fxr .am{text-align:left;font-size:17px;padding-inline-end:10px}
 .ev .calc{grid-column:3/5;text-align:left;direction:ltr;font-size:14px;color:var(--mute);margin-top:-4px}
 .ev .calc:empty{display:none}
 .fx{width:40px;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:15px;color:var(--mute);padding:0}
@@ -341,8 +346,8 @@ async function load(o){
   if(!o.quiet){$('#ttl').textContent='טוען נתונים מהגיליון…';$('#sub').textContent='';$('#app').innerHTML='<div class="msg">קורא תנועות, תקציב ותזרים…</div>'}
   else $('#m2').textContent='מרענן מהגיליון…';
   try{
-    const [cats,fin,base,grps,buds,cf,set,smart,sav,hist]=await bg(['Categories!A2:L','Transactions_Final!A2:L','Transactions_Base!A2:M','Category_Groups!A2:B','Budgets!A2:E','Cashflow!A1:F17','Settings!A2:B13','Smart_Budget!B3:C40','Savings_Accounts!A2:Q','Savings_History!A2:F']);
-    parse(cats,fin,base,grps,buds,cf,set);parse2(buds,smart,sav,hist);
+    const [cats,fin,base,grps,buds,cf,set,smart,sav,hist,fx]=await bg(['Categories!A2:L','Transactions_Final!A2:L','Transactions_Base!A2:M','Category_Groups!A2:B','Budgets!A2:E','Cashflow!A1:F17','Settings!A2:B13','Smart_Budget!B3:C40','Savings_Accounts!A2:Q','Savings_History!A2:F','Cashflow!B36:E39']);
+    parse(cats,fin,base,grps,buds,cf,set);parse2(buds,smart,sav,hist);fxParse(fx);
     try{D.raw=await cfRaw()}catch(e){D.raw=null}
     render();
     if(o.after)o.after();
@@ -967,6 +972,35 @@ function cfResults(){
   for(const [id,v] of [['r1',c.b17],['r2',c.c17]]){const el=$('#'+id);if(!el)continue;el.classList.toggle('bad',v<0);el.querySelector('.v').innerHTML=sgn(v);el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
   const st=$('#cft');if(st&&S.cfMsg)st.textContent=S.cfMsg;
 }
+/* foreign-currency balances (Cashflow B36:E39): for information only, not part of B17/C17 */
+const FX=[['wE','C37','WISE','EUR'],['iE','C38','אינטראקטיב','EUR'],['iI','D38','אינטראקטיב','ILS'],['iU','E38','אינטראקטיב','USD']];
+function fxParse(v){const c=(r,k)=>num(((v||[])[r]||[])[k]);D.fx={wE:c(1,1),iE:c(2,1),iI:c(2,2),iU:c(2,3),tot:c(3,1)}}
+function fxCard(){
+  if(!D.fx)return '';
+  let h='<form id="fxf" autocomplete="off"><section class="card"><h2 style="margin-bottom:4px">מט״ח</h2>';
+  for(const [k,,l,cur] of FX)h+='<div class="fxr"><label class="lb" for="fx_'+k+'">'+l+'</label><input id="fx_'+k+'" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" enterkeyhint="next"></div>';
+  h+='<div class="fxr"><span class="lb">סה״כ</span><span class="am" id="fxt">'+ils(D.fx.tot)+'</span></div>';
+  return h+'</section><div class="row note" style="margin:0 0 12px;min-height:22px"><span id="fxs" role="status"></span></div></form>';
+}
+function fxBind(){
+  const ins=[];
+  for(const [k,cell,l,cur] of FX){const inp=$('#fx_'+k);if(!inp)continue;ins.push(inp);
+    const fmt=()=>{inp.value=CURSYM[cur]+new Intl.NumberFormat('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2}).format(D.fx[k]||0)};
+    fmt();inp.onfocus=()=>{inp.value=D.fx[k]?String(D.fx[k]):''};
+    inp.onblur=async()=>{
+      const t=calcNorm(inp.value.replace(/[€$]/g,''));const v=t===''?0:calcEval(t);
+      if(v==null){$('#fxs').textContent='"'+l+' '+CURSYM[cur]+'": לא מספר';fmt();return}
+      const val=Math.round(v*100)/100;if(val===D.fx[k]){fmt();return}
+      $('#fxs').textContent='שומר…';
+      try{await uv('Cashflow!'+cell,[[val]]);fxParse((await bg(['Cashflow!B36:E39']))[0]);fmt();
+        const t2=$('#fxt');if(t2)t2.innerHTML=ils(D.fx.tot);
+        $('#fxs').textContent='נשמר '+new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}
+      catch(e){$('#fxs').textContent='לא נשמר: '+errMsg(e);fmt()}};
+  }
+  ins.forEach((inp,i)=>{if(i===ins.length-1)inp.setAttribute('enterkeyhint','done');
+    inp.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.keyCode!==13)return;e.preventDefault();const nx=ins[i+1];if(nx)nx.focus();else inp.blur()})});
+  const f=$('#fxf');if(f)f.onsubmit=e=>e.preventDefault();
+}
 function vCash(){
   const c=D.cf,now=new Date(),day=now.getDate(),mo=now.getMonth()+1,eom=new Date(now.getFullYear(),mo,0).getDate();
   $('#ttl').textContent='תזרים';cfSub();
@@ -993,7 +1027,8 @@ function vCash(){
   h+='</section>';
   if(c.d17)h+='<div class="kv" style="padding:4px"><span class="note">חוב לטווח ארוך</span><span class="note">'+ils(c.d17)+'</span></div>';
   h+='<div class="row note" style="margin:8px 0 12px;min-height:24px"><span id="cft" role="status">'+esc(S.cfMsg||'')+'</span></div></form>';
-  $('#app').innerHTML=h;
+  h+=fxCard();
+  $('#app').innerHTML=h;fxBind();
   const show=(k,focused)=>{const inp=$('#cf_'+k),out=$('#cv_'+k),rv=S.cfv[k],t=calcNorm(rv),f=isCalc(t);
     if(focused){inp.value=rv;const v=f?calcEval(t):null;out.innerHTML=f?(v!=null?'= '+ils(v):''):'';return}
     let v=calcEval(t);if(v==null&&f&&rv===raw(k))v=c[k];
