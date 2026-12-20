@@ -70,6 +70,9 @@ select,input[type=text],input[type=search],textarea{min-height:46px;border-radiu
 .ib:disabled{opacity:.4}
 .mbar select{text-align:center;text-align-last:center;font-weight:500;font-size:17px;border:0;box-shadow:var(--sh);border-radius:22px;background:var(--card);min-height:44px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0}
+.fab{position:fixed;inset-inline-end:max(4vw,16px);bottom:calc(80px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:28px;border:0;background:var(--pri);box-shadow:0 4px 14px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:4;padding:0}
+.fab svg{stroke:var(--card)}
+.fabsp{height:60px}
 .chip2{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:18px;background:var(--badbg);color:var(--badink);text-decoration:none;font-size:15px;font-weight:500}
 
 /* import */
@@ -292,7 +295,8 @@ const IC={
   prev:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
   next:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
   search:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
-  imp:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>'};
+  imp:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  plus:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'};
 let D=null;
 const S={view:'month',mk:0,year:0,cmp:false,tip:null,f:{q:'',src:'',cat:'',miss:false,scope:'month'},limit:200,cfDirty:false,cfMsg:'',bf:'all',ov:{},skip:new Set()};
 const CID='647824238829-2utntkil3591vcd0f326hl2ok6d2nd84.apps.googleusercontent.com';
@@ -394,7 +398,7 @@ function parse(cats,fin,base,grps,buds,cf,set){
   const now=mkOf(new Date());
   if(!S.mk||!mks.includes(S.mk)){const past=mks.filter(m=>m<=now);S.mk=past.length?past[past.length-1]:mks[mks.length-1]||now}
   if(!S.year)S.year=Math.floor(S.mk/100);
-  $('#m2').textContent='עודכן '+D.loaded.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+(D.cf.upd?' · תנועות עד '+D.cf.upd:'');
+  $('#m2').textContent='עודכן '+D.loaded.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+(()=>{const u=lastUpd();return u?' · תנועות עד '+u:''})();
 }
 
 function kind(cat){const m=D.meta[tr(cat)];if(!m||!m.on)return null;return m.type==='הכנסה'?'i':m.type==='הוצאה'?'e':null}
@@ -601,8 +605,9 @@ function vMonth(){
   const pi=D.plan&&D.plan.inc;
   h+='<section class="card"><button class="more" data-ov="i" style="display:block;color:inherit;font-weight:400;padding:0;text-align:start" aria-expanded="'+!!S.ov.i+'"><div class="hd" style="margin-bottom:8px"><h2>הכנסות</h2><span class="s">'+ils(a.inc)+(pi?' / '+ils(pi):'')+'</span></div>'+trk(pct(a.inc,pi||a.inc),'save',null,'t8')+'</button>';
   if(S.ov.i)h+='<div style="margin-top:8px">'+inc.map(x=>'<div class="kv click" data-c="'+esc(x.n)+'" tabindex="0" role="button"><span>'+esc(x.n)+'</span><span>'+ils(x.act)+(x.bud?' <span class="note">/ '+ils(x.bud)+'</span>':'')+'</span></div>').join('')+'</div>';
-  h+='</section>';
+  h+='</section><div class="fabsp"></div><button class="fab" id="addc" type="button" aria-label="הוצאה במזומן">'+IC.plus+'</button>';
   $('#app').innerHTML=h;
+  $('#addc').onclick=addCash;
   $('#msel').onchange=e=>{S.mk=+e.target.value;S.year=Math.floor(S.mk/100);vMonth()};
   $('#pm').onclick=()=>goMonth(-1);
   $('#nm').onclick=()=>goMonth(1);
@@ -731,10 +736,56 @@ function editTx(r){
   };
 }
 
+/* ---------- cash expense ---------- */
+const CASH='מזומן';
+/* quick categories: the most used non-fixed expense categories, rows paid in cash weigh more */
+function cashCats(){const c={};for(const r of D.rows){if(missing(r)||kind(r.cat)!=='e'||!r.exp||isSave(r.cat)||(D.meta[r.cat].fixed&&r.src!==CASH))continue;c[r.cat]=(c[r.cat]||0)+(r.src===CASH?10:1)/r.qty}return Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,4)}
+function addCash(){
+  const qc=cashCats(),cats=D.catNames.filter(c=>kind(c)==='e');
+  let h='<div class="row"><h2 class="sp">הוצאה במזומן</h2><button class="btn" data-close>ביטול</button></div>';
+  h+='<div class="f"><label for="ca">סכום (₪)</label>'+moneyInput('ca','')+'</div>';
+  h+='<div class="f" style="margin-top:0"><label for="cc">קטגוריה</label><div class="qk">'+qc.map(c=>'<button type="button" data-q="'+esc(c)+'" aria-pressed="false">'+esc(c)+'</button>').join('')+'</div>';
+  h+='<select id="cc"><option value="">בחרי קטגוריה</option>'+cats.map(c=>'<option value="'+esc(tr(c))+'">'+esc(c)+'</option>').join('')+'</select></div>';
+  h+='<div class="f"><label for="cd">תיאור</label><input type="text" id="cd" autocomplete="off"></div>';
+  h+='<div class="f"><label for="ct">תאריך</label><input type="date" id="ct" value="'+isoToday()+'" max="'+isoToday()+'"></div>';
+  h+='<div class="row"><button class="btn pri" id="cs">שמירה בגיליון</button><span id="cst" class="note" role="status"></span></div>';
+  openDlg(h);bindMoney('ca','₪',1);enterNext([$('#ca'),$('#cd')],$('#cs'));$('#ca').focus();
+  /* without a description the category name is written */
+  const sync=()=>{const v=$('#cc').value;$('#cd').placeholder=v;$('#cst').textContent='';for(const o of document.querySelectorAll('#dbox [data-q]'))o.setAttribute('aria-pressed',String(o.dataset.q===v))};
+  for(const b of document.querySelectorAll('#dbox [data-q]'))b.onclick=()=>{$('#cc').value=b.dataset.q;sync()};
+  $('#cc').onchange=sync;
+  $('#cs').onclick=async()=>{
+    const st=$('#cst'),v=readMoney('ca'),val=v==null?0:Math.round(v*100)/100,cat=$('#cc').value,t=$('#ct').value;
+    if(!(val>0)){st.textContent='צריך סכום.';return}
+    if(!cat){st.textContent='צריך לבחור קטגוריה.';return}
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(t)||t>isoToday()){st.textContent='צריך תאריך עד היום.';return}
+    const d=new Date(+t.slice(0,4),+t.slice(5,7)-1,+t.slice(8,10)),name=D.meta[cat].name;
+    const b=$('#cs');b.disabled=true;st.textContent='שומר…';
+    try{await writeCash({d,desc:tr($('#cd').value)||cat,val,cat:name})}
+    catch(e){b.disabled=false;st.textContent='לא נשמר: '+errMsg(e);return}
+    closeDlg();S.mk=mkOf(d);S.year=d.getFullYear();await load({quiet:true});
+  };
+}
+/* one new row at the end of Transactions_Base, in a single request: A date, B description, C expense, E source, H category.
+   F, G, I, J are array formulas and are never written. */
+async function writeCash(x){
+  const n=(await gv('Transactions_Base!A:A')).length+1;
+  const chk=(await gv('Transactions_Base!A'+n+':E'+n))[0]||[];
+  if(chk.some(c=>tr(c)))throw new Error('השורה בסוף Transactions_Base לא ריקה. טעני מחדש ונסי שוב.');
+  const j=await api('?fields=sheets.properties(sheetId,title)'),sh=(j.sheets||[]).find(q=>q.properties.title==='Transactions_Base');
+  if(!sh)throw new Error('הטאב Transactions_Base לא נמצא.');
+  const T=t=>({userEnteredValue:{stringValue:t}}),N=v=>({userEnteredValue:{numberValue:v}});
+  const day=Math.round(Date.UTC(x.d.getFullYear(),x.d.getMonth(),x.d.getDate())/864e5)+25569;
+  const cells=(col,values,fields)=>({updateCells:{start:{sheetId:sh.properties.sheetId,rowIndex:n-1,columnIndex:col},rows:[{values}],fields}});
+  await api(':batchUpdate',{method:'POST',body:JSON.stringify({requests:[
+    cells(0,[Object.assign(N(day),{userEnteredFormat:{numberFormat:{type:'DATE',pattern:'d"/"mm"/"yyyy'}}})],'userEnteredValue,userEnteredFormat.numberFormat'),
+    cells(1,[T(x.desc),N(x.val)],'userEnteredValue'),cells(4,[T(CASH)],'userEnteredValue'),cells(7,[T(x.cat)],'userEnteredValue')]})});
+}
+
 /* ---------- shared: live calc input ---------- */
 const isoToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function moneyInput(id,val){return '<input type="text" id="'+id+'" inputmode="decimal" autocomplete="off" spellcheck="false" enterkeyhint="done" value="'+esc(val)+'" style="direction:ltr;text-align:left;font-size:18px"><div class="calc1" id="'+id+'_c" aria-live="polite"></div>'}
-function bindMoney(id,sym){const inp=$('#'+id),out=$('#'+id+'_c');const f=()=>{const t=calcNorm(inp.value);if(!/[+\-*/(]/.test(t.replace(/^[=-]/,''))){out.textContent='';return}const v=calcEval(t);out.innerHTML=v==null?'':'= '+(sym||'₪')+'<span class="num">'+nf.format(Math.round(v))+'</span>'};inp.oninput=f;f()}
+function bindMoney(id,sym,dec){const inp=$('#'+id),out=$('#'+id+'_c');const f=()=>{const t=calcNorm(inp.value);if(!/[+\-*/(]/.test(t.replace(/^[=-]/,''))){out.textContent='';return}const v=calcEval(t);out.innerHTML=v==null?'':'= '+(sym||'₪')+'<span class="num">'+(dec?new Intl.NumberFormat('he-IL',{maximumFractionDigits:2}).format(v):nf.format(Math.round(v)))+'</span>'};inp.oninput=f;f()}
 /* keyboard ✓ does not move to the next field: with one field it saves, with several it closes the keyboard */
 function enterNext(inputs,btn){
   inputs.forEach(inp=>{inp.setAttribute('enterkeyhint','done');
@@ -1268,6 +1319,8 @@ async function doImport(P){
 /* ---------- import screens ---------- */
 const sigOf=(desc,d,v)=>normD(desc)+'|'+(d?iso(d):'')+'|'+(Math.round(v*100)/100).toFixed(2);
 function impStatus(t,err){const el=$('#ist');if(el){el.className=err?'neg':'note';el.textContent=t||''}}
+/* "תנועות עד" = last loaded bank/card row; hand-typed cash rows would make it look newer than the reports */
+function lastUpd(){const t=today0();let m=null;for(const b of D.bs)if(b.src!==CASH&&b.d&&b.d<=t&&(!m||b.d>m))m=b.d;return m?dmy0(m):''}
 function lastSrcDate(src){const t=today0();let m=null;for(const b of D.bs)if(b.src===src&&b.d&&b.d<=t&&(!m||b.d>m))m=b.d;return m}
 function vImport(){
   const I=S.imp||(S.imp={st:'start'});
