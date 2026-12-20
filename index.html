@@ -73,6 +73,9 @@ select,input[type=text],input[type=search],textarea{min-height:46px;border-radiu
 .fab{position:fixed;inset-inline-end:max(4vw,16px);bottom:calc(80px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:28px;border:0;background:var(--pri);box-shadow:0 4px 14px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:4;padding:0}
 .fab svg{stroke:var(--card)}
 .fabsp{height:60px}
+.ccl{max-height:236px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;overscroll-behavior:contain}
+.ccl button{display:block;width:100%;min-height:46px;padding:8px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:start;font-size:16px;cursor:pointer}
+.ccl button:last-child{border-bottom:0}.ccl button[aria-selected=true]{background:var(--soft);font-weight:500}.ccl p{margin:0;padding:10px 12px}
 .chip2{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:18px;background:var(--badbg);color:var(--badink);text-decoration:none;font-size:15px;font-weight:500}
 
 /* import */
@@ -690,7 +693,9 @@ function vTx(){
 
 /* ---------- dialogs ---------- */
 function openDlg(html){$('#dbox').innerHTML=html;$('#dlg').classList.add('open');const c=$('#dbox [data-close]');if(c)c.focus()}
-function closeDlg(){$('#dlg').classList.remove('open');$('#dbox').innerHTML=''}
+function closeDlg(){$('#dlg').classList.remove('open');$('#dbox').innerHTML='';
+  /* cash rows saved while the sheet was open: show their month and re-read once, on close */
+  if(S.cashMk){S.mk=S.cashMk;S.year=Math.floor(S.mk/100);S.cashMk=0;load({quiet:true})}}
 $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg'||e.target.hasAttribute('data-close'))closeDlg()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg()});
 
@@ -741,30 +746,52 @@ const CASH='מזומן';
 /* quick categories: the most used non-fixed expense categories, rows paid in cash weigh more */
 function cashCats(){const c={};for(const r of D.rows){if(missing(r)||kind(r.cat)!=='e'||!r.exp||isSave(r.cat)||(D.meta[r.cat].fixed&&r.src!==CASH))continue;c[r.cat]=(c[r.cat]||0)+(r.src===CASH?10:1)/r.qty}return Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,4)}
 function addCash(){
-  const qc=cashCats(),cats=D.catNames.filter(c=>kind(c)==='e');
-  let h='<div class="row"><h2 class="sp">הוצאה במזומן</h2><button class="btn" data-close>ביטול</button></div>';
+  const qc=cashCats(),cats=D.catNames.filter(c=>kind(c)==='e').map(tr).sort((a,b)=>a.localeCompare(b,'he'));
+  let cat='';
+  let h='<div class="row"><h2 class="sp">הוצאה במזומן</h2><button class="btn" data-close>ביטול</button></div><div id="cok" class="note" role="status"></div>';
   h+='<div class="f"><label for="ca">סכום (₪)</label>'+moneyInput('ca','')+'</div>';
-  h+='<div class="f" style="margin-top:0"><label for="cc">קטגוריה</label><div class="qk">'+qc.map(c=>'<button type="button" data-q="'+esc(c)+'" aria-pressed="false">'+esc(c)+'</button>').join('')+'</div>';
-  h+='<select id="cc"><option value="">בחרי קטגוריה</option>'+cats.map(c=>'<option value="'+esc(tr(c))+'">'+esc(c)+'</option>').join('')+'</select></div>';
+  h+='<div class="f" style="margin-top:0" id="ccw"><label for="cc">קטגוריה</label><div class="qk">'+qc.map(c=>'<button type="button" data-q="'+esc(c)+'" aria-pressed="false">'+esc(c)+'</button>').join('')+'</div>';
+  h+='<input type="search" id="cc" placeholder="חיפוש קטגוריה" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="ccl"><div class="ccl" id="ccl" role="listbox" hidden></div></div>';
   h+='<div class="f"><label for="cd">תיאור</label><input type="text" id="cd" autocomplete="off"></div>';
   h+='<div class="f"><label for="ct">תאריך</label><input type="date" id="ct" value="'+isoToday()+'" max="'+isoToday()+'"></div>';
-  h+='<div class="row"><button class="btn pri" id="cs">שמירה בגיליון</button><span id="cst" class="note" role="status"></span></div>';
-  openDlg(h);bindMoney('ca','₪',1);enterNext([$('#ca'),$('#cd')],$('#cs'));$('#ca').focus();
+  h+='<div class="row" style="flex-wrap:nowrap"><button class="btn pri" id="cs" style="flex:1">שמירה</button><button class="btn" id="cs2" style="flex:1">שמירה ועוד אחת</button></div><div id="cst" class="note" role="status" style="min-height:24px;margin-top:6px"></div>';
+  openDlg(h);bindMoney('ca','₪',1);
+  const q=$('#cc'),L=$('#ccl'),st=$('#cst');
+  const hits=()=>{const t=tr(q.value).toLowerCase();return !t||t===cat.toLowerCase()?cats:cats.filter(c=>c.toLowerCase().includes(t)).sort((a,b)=>b.toLowerCase().startsWith(t)-a.toLowerCase().startsWith(t))};
   /* without a description the category name is written */
-  const sync=()=>{const v=$('#cc').value;$('#cd').placeholder=v;$('#cst').textContent='';for(const o of document.querySelectorAll('#dbox [data-q]'))o.setAttribute('aria-pressed',String(o.dataset.q===v))};
-  for(const b of document.querySelectorAll('#dbox [data-q]'))b.onclick=()=>{$('#cc').value=b.dataset.q;sync()};
-  $('#cc').onchange=sync;
-  $('#cs').onclick=async()=>{
-    const st=$('#cst'),v=readMoney('ca'),val=v==null?0:Math.round(v*100)/100,cat=$('#cc').value,t=$('#ct').value;
+  const mark=()=>{$('#cd').placeholder=cat;for(const o of document.querySelectorAll('#dbox [data-q]'))o.setAttribute('aria-pressed',String(o.dataset.q===cat))};
+  const show=on=>{L.hidden=!on;q.setAttribute('aria-expanded',String(on))};
+  const pick=c=>{cat=c;q.value=c;st.textContent='';show(false);mark()};
+  const list=()=>{const l=hits();L.innerHTML=l.map(c=>'<button type="button" role="option" tabindex="-1" data-o="'+esc(c)+'" aria-selected="'+(c===cat)+'">'+esc(c)+'</button>').join('')||'<p class="note">אין התאמות.</p>';
+    for(const o of L.querySelectorAll('[data-o]'))o.onclick=()=>{pick(o.dataset.o);q.blur()};L.scrollTop=0;show(true)};
+  L.onmousedown=e=>e.preventDefault();
+  q.onfocus=()=>{q.select();list();setTimeout(()=>{if(document.activeElement===q)q.scrollIntoView({block:'start',behavior:'smooth'})},250)};
+  q.oninput=()=>{const t=tr(q.value).toLowerCase();cat=cats.find(c=>c.toLowerCase()===t)||'';mark();list()};
+  /* leaving the field (also with ✓): a single match is chosen */
+  q.onblur=()=>{if(!cat&&tr(q.value)){const l=hits();if(l.length===1)pick(l[0])}show(false)};
+  for(const b of document.querySelectorAll('#dbox [data-q]'))b.onclick=()=>pick(b.dataset.q);
+  enterNext([$('#ca'),q,$('#cd')],$('#cs'));$('#ca').focus();
+  const save=async more=>{
+    const v=readMoney('ca'),val=v==null?0:Math.round(v*100)/100,t=$('#ct').value;
     if(!(val>0)){st.textContent='צריך סכום.';return}
     if(!cat){st.textContent='צריך לבחור קטגוריה.';return}
     if(!/^\d{4}-\d{2}-\d{2}$/.test(t)||t>isoToday()){st.textContent='צריך תאריך עד היום.';return}
-    const d=new Date(+t.slice(0,4),+t.slice(5,7)-1,+t.slice(8,10)),name=D.meta[cat].name;
-    const b=$('#cs');b.disabled=true;st.textContent='שומר…';
-    try{await writeCash({d,desc:tr($('#cd').value)||cat,val,cat:name})}
-    catch(e){b.disabled=false;st.textContent='לא נשמר: '+errMsg(e);return}
-    closeDlg();S.mk=mkOf(d);S.year=d.getFullYear();await load({quiet:true});
+    const d=new Date(+t.slice(0,4),+t.slice(5,7)-1,+t.slice(8,10)),desc=tr($('#cd').value)||cat,B=[$('#cs'),$('#cs2')];
+    for(const b of B)b.disabled=true;st.textContent='שומר…';
+    try{await writeCash({d,desc,val,cat:D.meta[cat].name})}
+    catch(e){for(const b of B)b.disabled=false;st.textContent='לא נשמר: '+errMsg(e);return}
+    S.cashMk=mkOf(d);
+    if(!st.isConnected){closeDlg();return}
+    if(!more){closeDlg();return}
+    /* next one: the date stays, the rest is cleared */
+    for(const b of B)b.disabled=false;
+    $('#ca').value='';$('#ca').oninput();$('#cd').value='';pick('');
+    $('#dbox [data-close]').textContent='סגירה';
+    st.textContent='';$('#cok').innerHTML='נשמר: '+esc(desc)+' <span class="num">₪'+new Intl.NumberFormat('he-IL',{maximumFractionDigits:2}).format(val)+'</span>';
+    $('#ca').focus();
   };
+  $('#cs').onclick=()=>save(false);
+  $('#cs2').onclick=()=>save(true);
 }
 /* one new row at the end of Transactions_Base, in a single request: A date, B description, C expense, E source, H category.
    F, G, I, J are array formulas and are never written. */
