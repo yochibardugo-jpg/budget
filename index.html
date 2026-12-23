@@ -228,6 +228,11 @@ table.mt{width:100%;border-collapse:collapse;font-size:15px}
 .acc .nm small{font-size:14px;color:var(--mute)}
 .acc.old .nm small{color:var(--badink)}
 .acc .v{font-size:17px}
+.ibs{margin:0 0 8px}.ibs .acc{min-height:46px}.ibs .acc .nm>span{font-size:15px}.ibs .acc .v{font-size:16px}.ibs .acc .d{visibility:hidden}
+.ibt{width:100%;border-collapse:collapse;margin:2px 0 8px;font-size:15px}.ibt th{font-weight:400;color:var(--mute);font-size:14px;padding:6px 4px;text-align:start}
+.ibt td{padding:6px 4px;font-variant-numeric:tabular-nums;white-space:nowrap}.ibt td.fn{font-weight:500;vertical-align:top;border-bottom:1px solid var(--line)}
+.ibt tr.il td{font-size:14px;color:var(--mute);border-bottom:1px solid var(--line);padding-top:0}.ibt tr.il td.pos,.ibt tr.il td.neg{color:inherit}.ibt td.pos{color:var(--saveink,var(--save))}.ibt td.neg{color:var(--badink)}
+.ibt th:nth-child(n+2){text-align:left}.ibt td:not(.fn){text-align:left;direction:ltr}
 .upd-btn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 16px;border-radius:14px;border:0;background:var(--pri);color:#fff;font-weight:500;cursor:pointer;margin:12px 0}
 @media (prefers-color-scheme:dark){.upd-btn{color:#141416}}
 .upd-btn .num{background:rgba(127,127,127,.25);border-radius:12px;padding:2px 10px}
@@ -645,10 +650,11 @@ function clsCard(){
   const q=clsQueue();if(!q.length)return '';
   const r=q[0],amt=r.inc&&!r.exp?r.inc:-r.exp,qc=quickCats(r);
   let h='<section class="card cls" id="cls"><div class="hd"><h2>לסיווג <span class="note num">'+q.length+'</span></h2><button class="btn" id="clskip" style="min-height:40px">דלג</button></div>';
-  h+='<div class="row" style="justify-content:space-between;align-items:baseline"><b style="font-weight:500;font-size:17px">'+esc(r.desc)+'</b><span class="num" style="font-size:20px">'+(amt>0?'+':'-')+'₪'+nf.format(Math.abs(amt))+'</span></div>';
+  h+='<div class="row" style="justify-content:space-between;align-items:center;gap:10px"><input type="text" id="cld" value="'+esc(r.desc)+'" aria-label="תיאור" style="flex:1;min-width:0;font-weight:500;font-size:17px"><span class="num" style="font-size:20px">'+(amt>0?'+':'-')+'₪'+nf.format(Math.abs(amt))+'</span></div>';
   h+='<div class="note" style="margin-bottom:10px">'+(r.d?dmy(r.d):'')+' · '+esc(r.src)+'</div>';
   if(qc.length)h+='<div class="qk">'+qc.map(c=>'<button type="button" data-q="'+esc(c)+'" aria-pressed="false">'+esc(c)+'</button>').join('')+'</div>';
   h+='<div style="display:grid;gap:6px;margin:10px 0"><label for="clc" class="note">קטגוריה</label><select id="clc"><option value="">בחרי קטגוריה</option>'+D.catNames.map(c=>'<option value="'+esc(tr(c))+'">'+esc(c)+'</option>').join('')+'</select></div>';
+  h+='<div style="display:grid;gap:6px;margin:0 0 10px"><label for="cln" class="note">הערה</label><input type="text" id="cln" value="'+esc(r.note||'')+'"></div>';
   h+='<div class="tog"><input type="checkbox" id="clr" aria-label="תמיד לסווג כך"><label for="clr">תמיד:</label><input type="text" id="clk" value="'+esc(r.desc)+'" aria-label="מילת מפתח" style="flex:1;min-height:40px"></div>';
   h+='<div class="row" style="margin-top:8px"><button class="btn pri" id="cls1" style="flex:1">שמירה והבא</button></div><div class="note" id="clst" role="status"></div></section>';
   return h;
@@ -658,14 +664,16 @@ function bindCls(){
   const sync=()=>{for(const o of document.querySelectorAll('#cls [data-q]'))o.setAttribute('aria-pressed',String(o.dataset.q===$('#clc').value))};
   for(const b of document.querySelectorAll('#cls [data-q]'))b.onclick=()=>{$('#clc').value=b.dataset.q;sync()};
   $('#clc').onchange=sync;
+  {let kwT=false;$('#clk').oninput=()=>{kwT=true};$('#cld').oninput=()=>{if(!kwT)$('#clk').value=$('#cld').value}}
   $('#clskip').onclick=()=>{S.skip.add(r.i);render()};
   $('#cls1').onclick=async()=>{
-    const cat=$('#clc').value,rule=$('#clr').checked,kw=tr($('#clk').value);
+    const cat=$('#clc').value,rule=$('#clr').checked,kw=tr($('#clk').value),desc=tr($('#cld').value),note=$('#cln').value;
     if(!cat){$('#clst').textContent='צריך לבחור קטגוריה.';return}
+    if(!desc){$('#clst').textContent='צריך תיאור.';return}
     if(rule&&!kw){$('#clst').textContent='לכלל סיווג צריך מילת מפתח.';return}
     const b=findBase(r);if(!b){$('#clst').textContent='לא מצאתי את השורה המקורית ב-Transactions_Base. אפשר לתקן ישירות בגיליון.';return}
     const btn=$('#cls1');btn.disabled=true;$('#clst').textContent='שומר…';
-    try{await writeTx(b,{cat,note:b.note,rule,kw},{catCh:true,noteCh:false});await load({quiet:true})}
+    try{await writeTx(b,{cat,note,rule,kw,desc},{catCh:true,noteCh:note!==b.note,descCh:desc!==b.desc});await load({quiet:true})}
     catch(e){btn.disabled=false;$('#clst').textContent='לא נשמר: '+errMsg(e)}
   };
 }
@@ -713,6 +721,7 @@ function findBase(r){
 async function writeTx(b,v,ch){
   const cur=(await gv('Transactions_Base!A'+b.row+':M'+b.row))[0]||[];
   if((cur[1]||'')!==b.desc)throw new Error('השורה בגיליון השתנתה מאז הטעינה. טעני מחדש ונסי שוב.');
+  if(ch.descCh)await uv('Transactions_Base!B'+b.row,[[v.desc]]);
   if(ch.catCh)await uv('Transactions_Base!H'+b.row,[[v.cat]]);
   if(ch.noteCh)await uv('Transactions_Base!M'+b.row,[[v.note]]);
   if(v.rule)await av('Rules!A:C',[[v.kw,v.cat,'נוסף מהאפליקציה']]);
@@ -723,6 +732,7 @@ function editTx(r){
   let h='<div class="row"><h2 class="sp">'+esc(r.desc)+'</h2><button class="btn" data-close>ביטול</button></div>';
   h+='<p class="note" style="margin:0">'+(r.d?dmy(r.d):'')+' · '+esc(r.src)+' · <span class="num">'+(amt>0?'+':'-')+'₪'+nf.format(Math.abs(amt))+'</span>'+(r.qty>1?' · פריסה '+r.qty:'')+'</p>';
   if(!b){openDlg(h+'<div class="msg err">לא מצאתי את השורה המקורית ב-Transactions_Base. אפשר לתקן ישירות בגיליון.</div><a class="btn" style="display:inline-flex;align-items:center" href="https://docs.google.com/spreadsheets/d/'+SID+'/edit">פתיחת הגיליון</a>');return}
+  h+='<div class="f"><label for="ed">תיאור</label><input type="text" id="ed" value="'+esc(b.desc)+'"></div>';
   h+='<div class="f"><label for="ec">קטגוריה</label><select id="ec">'+(missing(r)?'<option value="">בחרי קטגוריה</option>':'')+D.catNames.map(c=>'<option value="'+esc(c)+'"'+(tr(c)===r.cat?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div>';
   h+='<div class="f"><label for="en">הערה</label><textarea id="en">'+esc(b.note)+'</textarea></div>';
   h+='<label class="tog"><input type="checkbox" id="er"> תמיד</label>';
@@ -730,13 +740,16 @@ function editTx(r){
   h+='<div class="row"><button class="btn pri" id="es">שמירה בגיליון</button><span id="est" class="note" role="status"></span></div>';
   openDlg(h);
   $('#er').onchange=e=>{$('#erw').hidden=!e.target.checked};
+  {let kwT=false;$('#ek').oninput=()=>{kwT=true};$('#ed').oninput=()=>{if(!kwT)$('#ek').value=$('#ed').value}}
   $('#es').onclick=async()=>{
-    const cat=$('#ec').value,note=$('#en').value,rule=$('#er').checked,kw=tr($('#ek').value);
+    const cat=$('#ec').value,note=$('#en').value,rule=$('#er').checked,kw=tr($('#ek').value),desc=tr($('#ed').value);
+    if(!desc){$('#est').textContent='צריך תיאור.';return}
+    const descCh=desc!==b.desc;
     if(rule&&(!kw||!cat)){$('#est').textContent='לכלל סיווג צריך מילת מפתח וקטגוריה.';return}
     const catCh=cat&&tr(cat)!==r.cat,noteCh=note!==b.note;
-    if(!catCh&&!noteCh&&!rule){closeDlg();return}
+    if(!catCh&&!noteCh&&!rule&&!descCh){closeDlg();return}
     const btn=$('#es');btn.disabled=true;$('#est').textContent='שומר…';
-    try{await writeTx(b,{cat,note,rule,kw},{catCh,noteCh});closeDlg();await load({quiet:true})}
+    try{await writeTx(b,{cat,note,rule,kw,desc},{catCh,noteCh,descCh});closeDlg();await load({quiet:true})}
     catch(e){btn.disabled=false;$('#est').textContent='לא נשמר: '+errMsg(e)}
   };
 }
@@ -947,6 +960,26 @@ function bigChange(oldV,newV,btn,st){
 }
 
 /* ---------- wealth ---------- */
+/* accounts of one broker shown as a single line; tap opens the funds */
+/* fixed order on top, then by value */
+const ACCORD=['קרן כספית','קרן השתלמות נזילה','קרן השתלמות לא נזילה'];
+const IBP='אינטראקטיב ברוקר',IBV='B';
+const pctTxt=(g,c)=>{const s=g>0?'+':g<0?'-':'';return s+Math.abs(g/c*100).toFixed(1)+'%'};
+const sgnCur=(g,c)=>(g>0?'+':g<0?'-':'')+(CURSYM[c]||'')+nf.format(Math.abs(Math.round(g)));
+function ibList(inc,row){
+  const ib=inc.filter(x=>x.prov===IBP),rest=inc.filter(x=>x.prov!==IBP);
+  const items=rest.map(x=>({v:x.ils,o:ACCORD.indexOf(x.name),h:row(x)}));
+  if(ib.length){
+    const T=ib.reduce((s,x)=>s+x.ils,0),wc=ib.filter(x=>costIls(x)>0),C=wc.reduce((s,x)=>s+costIls(x),0),G=wc.reduce((s,x)=>s+x.ils,0)-C;
+    const byCur=['EUR','USD','ILS'].map(c=>({c,v:ib.filter(x=>x.cur===c).reduce((s,x)=>s+x.bal,0)})).filter(x=>x.v);
+    const old=ib.some(x=>!x.upd||(Date.now()-x.upd.getTime())/864e5>90),dts=ib.map(x=>x.upd).filter(Boolean),d0=dts.length?new Date(Math.min(...dts)):null;
+    let h='<div class="acc click'+(old?' old':'')+'" data-ov="ib" tabindex="0" role="button" aria-expanded="'+!!S.ov.ib+'"><span class="d"></span><span class="nm"><span>אינטראקטיב</span><small style="text-align:right"><span class="num">'+(d0?dmy(d0):'')+'</span></small><small style="text-align:right">'+byCur.map(x=>fmtCur(x.v,x.c)).join(' · ')+'</small></span><span class="v" style="display:flex;flex-direction:column;align-items:flex-end;line-height:1.3">'+ils(T)+(C?'<small class="num '+(G<0?'neg':'pos')+'" style="font-size:14px">'+sgnCur(G,'ILS')+' · '+pctTxt(G,C)+'</small>':'')+'</span></div>';
+    if(S.ov.ib){const L=ib.slice().sort((a,b)=>b.ils-a.ils);
+      if(IBV==='A')h+='<div class="sub ibs">'+L.map(x=>'<div class="acc click" data-s="'+x.row+'" tabindex="0" role="button"><span class="d"></span><span class="nm"><span>'+esc(x.name.replace(/^IB /,''))+'</span><small style="text-align:right">'+ils(x.ils)+chgTxt(x,prevOf(x))+'</small></span><span class="v" style="display:flex;flex-direction:column;align-items:flex-end;line-height:1.3">'+fmtCur(x.bal,x.cur)+(x.cost>0?'<small class="num '+(x.bal-x.cost<0?'neg':'pos')+'" style="font-size:14px">'+sgnCur(x.bal-x.cost,x.cur)+' · '+pctTxt(x.bal-x.cost,x.cost)+'</small>':'')+(costIls(x)>0?'<small class="num '+(x.ils-costIls(x)<0?'neg':'pos')+'" style="font-size:14px">'+sgnCur(x.ils-costIls(x),'ILS')+' · '+pctTxt(x.ils-costIls(x),costIls(x))+'</small>':'')+'</span></div>').join('')+'</div>';
+      else h+='<table class="ibt"><thead><tr><th>קרן</th><th>שווי</th><th>רווח</th><th>%</th></tr></thead><tbody>'+L.map(x=>{const g=x.bal-x.cost,gi=x.ils-costIls(x);return '<tr class="click" data-s="'+x.row+'" tabindex="0" role="button"><td rowspan="2" class="fn">'+esc(x.name.replace(/^IB /,''))+'</td><td>'+fmtCur(x.bal,x.cur)+'</td><td class="'+(g<0?'neg':'pos')+'">'+(x.cost>0?sgnCur(g,x.cur):'')+'</td><td class="'+(g<0?'neg':'pos')+'">'+(x.cost>0?pctTxt(g,x.cost):'')+'</td></tr><tr class="click il" data-s="'+x.row+'"><td>'+ils(x.ils)+'</td><td class="'+(gi<0?'neg':'pos')+'">'+(costIls(x)>0?sgnCur(gi,'ILS'):'')+'</td><td class="'+(gi<0?'neg':'pos')+'">'+(costIls(x)>0?pctTxt(gi,costIls(x)):'')+'</td></tr>'}).join('')+'</tbody></table>';}
+    return items.sort((a,b)=>(a.o<0?99:a.o)-(b.o<0?99:b.o)||b.v-a.v).map(x=>x.h).join('')+h}
+  return items.sort((a,b)=>(a.o<0?99:a.o)-(b.o<0?99:b.o)||b.v-a.v).map(x=>x.h).join('');
+}
 const TYPECOL=['var(--save)','var(--fill)','var(--fill2)','light-dark(#B9B9BE,#4A4A4F)','light-dark(#7FA7E8,#3D5E94)'];
 function vSav(){
   const L=D.sav||[],inc=L.filter(x=>x.inc),exc=L.filter(x=>!x.inc);
@@ -974,13 +1007,14 @@ function vSav(){
   const pen12=(D.brow['פנסיה']||{}).amt||0;
   const fees=L.reduce((s,x)=>s+x.ils*x.feeB/100+(x.type==='פנסיוני'?pen12*12*x.feeD/100:0),0);
   const row=x=>'<div class="acc click'+(isOld(x)?' old':'')+'" data-s="'+x.row+'" tabindex="0" role="button"><span class="d"></span><span class="nm"><span>'+esc(x.name)+'</span><small style="text-align:right"><span class="num">'+(x.upd?dmy(x.upd):'אין תאריך')+'</span>'+chgTxt(x,prevOf(x))+'</small></span><span class="v" style="display:flex;flex-direction:column;align-items:flex-end;line-height:1.3">'+ils(x.ils)+gainLines(x)+'</span></div>';
-  h+='<section class="card"><div class="hd" style="margin-bottom:2px"><h2>חשבונות</h2>'+(fees?'<span class="s">דמי ניהול '+ils(fees)+' לשנה</span>':'')+'</div>'+inc.slice().sort((a,b)=>b.ils-a.ils).map(row).join('');
+  h+='<section class="card"><div class="hd" style="margin-bottom:2px"><h2>חשבונות</h2>'+(fees?'<span class="s">דמי ניהול '+ils(fees)+' לשנה</span>':'')+'</div>'+ibList(inc,row);
   if(debt)h+='<div class="kv" style="min-height:52px;align-items:center"><span>חובות</span><span class="neg num" style="font-size:17px">-₪'+nf.format(Math.round(debt))+'</span></div>';
   h+=exc.map(row).join('')+'</section>';
   const rs=Object.keys(D.rate).map(c=>(CURSYM[c]||c)+' ₪'+(D.rate[c]?D.rate[c].toFixed(3):'?')).join(' · ');
   if(rs)h+='<p class="note num" style="margin:8px 4px;text-align:right">'+rs+'</p>';
   $('#app').innerHTML=h;
   const ua=$('#updall');if(ua)ua.onclick=()=>editSav(stale[0].row);
+  for(const b of document.querySelectorAll('#app [data-ov]')){const f=()=>{const k=b.dataset.ov;S.ov[k]=!S.ov[k];vSav()};b.onclick=f;b.onkeydown=e=>{if(e.key==='Enter')f()}}
   for(const el of document.querySelectorAll('[data-s]')){const f=()=>editSav(+el.dataset.s);el.onclick=f;el.onkeydown=e=>{if(e.key==='Enter')f()}}
 }
 function editSav(rowNo){
