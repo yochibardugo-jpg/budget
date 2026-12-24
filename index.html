@@ -662,8 +662,8 @@ function clsCard(){
 function bindCls(){
   const q=clsQueue();if(!q.length||!$('#cls'))return;const r=q[0];
   const sync=()=>{for(const o of document.querySelectorAll('#cls [data-q]'))o.setAttribute('aria-pressed',String(o.dataset.q===$('#clc').value))};
-  for(const b of document.querySelectorAll('#cls [data-q]'))b.onclick=()=>{$('#clc').value=b.dataset.q;sync()};
-  $('#clc').onchange=sync;
+  for(const b of document.querySelectorAll('#cls [data-q]'))b.onclick=()=>{$('#clc').value=b.dataset.q;$('#clc').dispatchEvent(new Event('change'))};
+  $('#clc').onchange=sync;catSearch($('#clc'));
   {let kwT=false;$('#clk').oninput=()=>{kwT=true};$('#cld').oninput=()=>{if(!kwT)$('#clk').value=$('#cld').value}}
   $('#clskip').onclick=()=>{S.skip.add(r.i);render()};
   $('#cls1').onclick=async()=>{
@@ -739,6 +739,7 @@ function editTx(r){
   h+='<div class="f" id="erw" hidden><label for="ek">מילת מפתח</label><input type="text" id="ek" value="'+esc(r.desc)+'"></div>';
   h+='<div class="row"><button class="btn pri" id="es">שמירה בגיליון</button><span id="est" class="note" role="status"></span></div>';
   openDlg(h);
+  catSearch($('#ec'));
   $('#er').onchange=e=>{$('#erw').hidden=!e.target.checked};
   {let kwT=false;$('#ek').oninput=()=>{kwT=true};$('#ed').oninput=()=>{if(!kwT)$('#ek').value=$('#ed').value}}
   $('#es').onclick=async()=>{
@@ -758,6 +759,29 @@ function editTx(r){
 const CASH='מזומן';
 /* quick categories: the most used non-fixed expense categories, rows paid in cash weigh more */
 function cashCats(){const c={};for(const r of D.rows){if(missing(r)||kind(r.cat)!=='e'||!r.exp||isSave(r.cat)||(D.meta[r.cat].fixed&&r.src!==CASH))continue;c[r.cat]=(c[r.cat]||0)+(r.src===CASH?10:1)/r.qty}return Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,4)}
+/* turns a category <select> into a search field with a list; the select stays (hidden) and keeps the value */
+function catSearch(sel){
+  const opts=[...sel.options].filter(o=>o.value).map(o=>({v:o.value,t:o.textContent}));
+  const w=document.createElement('div');w.style.cssText='display:grid;gap:6px';w.innerHTML='<input type="search" style="width:100%;box-sizing:border-box" placeholder="חיפוש קטגוריה" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false"><div class="ccl" role="listbox" hidden></div>';
+  const q=w.firstChild,L=w.lastChild;sel.hidden=true;sel.after(w);
+  const lab=sel.id&&document.querySelector('label[for="'+sel.id+'"]');if(lab){q.id=sel.id+'q';lab.htmlFor=q.id}
+  const cur=()=>{const o=opts.find(o=>o.v===sel.value);return o?o.t:''};
+  const hits=()=>{const t=tr(q.value).toLowerCase();return !t||t===cur().toLowerCase()?opts:opts.filter(o=>o.t.toLowerCase().includes(t)).sort((a,b)=>b.t.toLowerCase().startsWith(t)-a.t.toLowerCase().startsWith(t))};
+  const show=on=>{L.hidden=!on;q.setAttribute('aria-expanded',String(on))};
+  const pick=o=>{sel.value=o.v;q.value=o.t;show(false);sel.dispatchEvent(new Event('change'))};
+  const list=()=>{const l=hits();L.innerHTML=l.map(o=>'<button type="button" role="option" tabindex="-1" data-o="'+esc(o.v)+'" aria-selected="'+(o.v===sel.value)+'">'+esc(o.t)+'</button>').join('')||'<p class="note">אין התאמות.</p>';
+    for(const x of L.querySelectorAll('[data-o]'))x.onclick=()=>{pick(opts.find(o=>o.v===x.dataset.o));q.blur()};L.scrollTop=0;show(true)};
+  L.onmousedown=e=>e.preventDefault();
+  q.value=cur();
+  q.onfocus=()=>{q.select();list();setTimeout(()=>{if(document.activeElement===q)q.scrollIntoView({block:'start',behavior:'smooth'})},250)};
+  q.oninput=()=>{const t=tr(q.value).toLowerCase(),o=opts.find(o=>o.t.toLowerCase()===t);if(o){sel.value=o.v;sel.dispatchEvent(new Event('change'))}list()};
+  /* leaving the field (also with ✓): a single match is chosen; empty text keeps nothing chosen */
+  q.onblur=()=>{const t=tr(q.value);if(t&&t!==cur()){const l=hits();if(l.length===1)pick(l[0]);else q.value=cur()}show(false)};
+  q.onkeydown=e=>{if(e.key==='Enter'||e.keyCode===13){e.preventDefault();q.blur()}};
+  q.setAttribute('enterkeyhint','done');
+  /* a quick-pick button sets the select: show it in the field */
+  sel.addEventListener('change',()=>{if(document.activeElement!==q)q.value=cur()});
+  return q}
 function addCash(){
   const qc=cashCats(),cats=D.catNames.filter(c=>kind(c)==='e').map(tr).sort((a,b)=>a.localeCompare(b,'he'));
   let cat='';
